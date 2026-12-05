@@ -368,17 +368,30 @@ class LibraryProvider extends ChangeNotifier {
 
   // ------------------------------------------------------------ consultas
 
-  /// Resultado de aplicar la consulta y los filtros activos.
-  List<Song> get visibleSongs {
+  /// Biblioteca con los filtros activos (género, artista, años, etiquetas,
+  /// favoritas), SIN el texto del buscador. Antes el texto buscado se aplicaba
+  /// aquí y Canciones, Álbumes, Artistas y Carpetas seguían mostrando y
+  /// reproduciendo solo lo que se había buscado, sin ningún aviso.
+  ///
+  /// Sin tope: antes heredaba el límite de 200 resultados del buscador, así
+  /// que con bibliotecas grandes Canciones, Aleatorio, Álbumes, Artistas y
+  /// Carpetas solo veían 200 canciones.
+  List<Song> get visibleSongs => _filtrar('', null, limite: 1 << 30);
+
+  /// Resultados del buscador: el texto buscado más los filtros activos.
+  List<Song> get searchResults => _filtrar(_query, _candidatosSqlite, limite: 200);
+
+  List<Song> _filtrar(String consulta, Set<String>? candidatos, {required int limite}) {
     final List<Song> lista = _service.search(
-      _query,
+      consulta,
+      limit: limite,
       genre: _genreFilter,
       artist: _artistFilter,
       yearFrom: _yearFrom,
       yearTo: _yearTo,
       tags: _tagFilters.toList(),
       favoritesOnly: _favoritesOnly,
-      candidatos: _candidatosSqlite,
+      candidatos: candidatos,
     );
     // Los audios de apps y las notas de voz solo se muestran si el usuario
     // activa la opción (así también desaparecen los ya importados antes).

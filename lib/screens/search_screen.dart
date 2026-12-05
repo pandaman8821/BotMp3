@@ -42,7 +42,8 @@ class _SearchScreenState extends State<SearchScreen> {
     final PlayerProvider player = context.watch<PlayerProvider>();
     final AiAssistantProvider ai = context.watch<AiAssistantProvider>();
 
-    final List<Song> results = library.visibleSongs;
+    // Solo el buscador usa el texto buscado; el resto de la biblioteca no.
+    final List<Song> results = library.searchResults;
     final List<Song> aiSongs = _aiResult == null
         ? <Song>[]
         : _aiResult!.suggestions

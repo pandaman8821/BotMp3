@@ -1,0 +1,4 @@
+Large libraries: Songs, Shuffle, Albums, Artists and Folders now see every song (they stopped at 200).
+Searching no longer filters the rest of the library: after a search, Songs, Albums, Artists and Folders show and play everything again.
+Sleep timer: no more burst of full volume right before pausing, and cancelling it in the last seconds now keeps the music playing.
+Removing a song from the queue keeps the player in sync, so the removed song no longer plays.

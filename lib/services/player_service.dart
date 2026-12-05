@@ -281,6 +281,7 @@ class PlayerService {
   /// poco durante los ultimos segundos (asi no corta en seco al dormir).
   void startSleepTimer(Duration duracion) {
     cancelSleepTimer();
+    final int generacion = _generacionSueno;
     _sleepUntil = DateTime.now().add(duracion);
     // Desvanecido: 10 s si hay margen; si el temporizador es corto, un tercio.
     final Duration desvanecido = duracion > const Duration(seconds: 12)
@@ -288,16 +289,46 @@ class PlayerService {
         : Duration(milliseconds: (duracion.inMilliseconds / 3).round());
     final Duration espera = duracion - desvanecido;
     _sleepTimer = Timer(espera.isNegative ? Duration.zero : espera, () async {
-      _sleepUntil = null;
       _sleepTimer = null;
+      _bajandoPorSueno = true;
+      bool sigue() => generacion == _generacionSueno;
       try {
-        await _fundirSalida(desvanecido);
-        await pause();
+        await _fundirSalida(desvanecido, seguir: sigue);
+        // Si se canceló durante el desvanecido, la música sigue sonando.
+        if (!sigue()) return;
+        _sleepUntil = null;
+        // Pausa directa: la pausa normal hacía su propio fundido EMPEZANDO en
+        // el volumen completo (un golpe de sonido justo al dormir) y además se
+        // ignoraba si se había tocado play/pausa hacía menos de 0,3 s.
+        await _pausarSinFundido();
       } catch (_) {
       } finally {
+        _bajandoPorSueno = false;
         await _aplicarVolumen(_volumenObjetivo);
       }
     });
+  }
+
+  /// Sube cada vez que se arranca o cancela el temporizador: un desvanecido
+  /// en curso de un temporizador anterior se detiene al ver que cambió.
+  int _generacionSueno = 0;
+
+  /// El temporizador está bajando el volumen (últimos segundos).
+  bool _bajandoPorSueno = false;
+
+  /// Pausa sin fundido ni bloqueo antirrebote (la usa el temporizador).
+  Future<void> _pausarSinFundido() async {
+    await _player.pause();
+    _temporizadorWidget2?.cancel();
+    final Song? enPausa = current;
+    if (enPausa != null) {
+      unawaited(WidgetService.actualizar(
+        enPausa,
+        suena: false,
+        posicion: _player.position,
+        total: _player.duration ?? Duration.zero,
+      ));
+    }
   }
 
   /// Aplica el volumen al motor sin lanzar excepciones.
@@ -352,7 +383,8 @@ class PlayerService {
   bool _fundiendoEntrada = false;
 
   /// Baja el volumen hasta 0 a lo largo de [duracion].
-  Future<void> _fundirSalida(Duration duracion) async {
+  /// Con [seguir], el fundido se detiene en cuanto devuelva false.
+  Future<void> _fundirSalida(Duration duracion, {bool Function()? seguir}) async {
     if (duracion.inMilliseconds <= 0) {
       await _aplicarVolumen(0);
       return;
@@ -361,15 +393,19 @@ class PlayerService {
     final int pausa = (duracion.inMilliseconds / pasos).round();
     final double desde = _volumenObjetivo;
     for (int i = pasos; i >= 1; i--) {
+      if (seguir != null && !seguir()) return;
       await _aplicarVolumen(desde * (i / pasos));
       await Future<void>.delayed(Duration(milliseconds: pausa));
     }
   }
 
   void cancelSleepTimer() {
+    _generacionSueno++;
     _sleepTimer?.cancel();
     _sleepTimer = null;
     _sleepUntil = null;
+    // Cancelado a mitad del desvanecido: el volumen vuelve a su sitio ya.
+    if (_bajandoPorSueno) unawaited(_aplicarVolumen(_volumenObjetivo));
   }
 
   bool get estaSonando =>
@@ -566,14 +602,12 @@ class PlayerService {
     final int index = _queue.indexWhere((Song song) => song.id == songId);
     if (index < 0) return;
     final bool alineado = _motorAlineado;
+    final bool eraActual = index == _currentIndex;
+    final bool sonaba = estaSonando;
     _queue.removeAt(index);
     final int enNatural = _colaNatural.indexWhere((Song s) => s.id == songId);
     if (enNatural >= 0) _colaNatural.removeAt(enNatural);
     queueRevision.value++;
-
-    if (alineado) {
-      await _player.removeAudioSourceAt(index);
-    }
 
     if (_queue.isEmpty) {
       await stopAndClear();
@@ -583,6 +617,16 @@ class PlayerService {
     _currentIndex = _currentIndex.clamp(0, _queue.length - 1);
     _rebuildPlayOrder(anchorIndex: _currentIndex);
     currentSong.value = _queue[_currentIndex];
+
+    if (alineado) {
+      await _player.removeAudioSourceAt(index);
+    } else if (eraActual) {
+      // Antes, si el motor no tenía la misma cola, no se le avisaba y podía
+      // seguir sonando la canción quitada. Se pasa a la siguiente.
+      await _loadQueueIntoPlayer(_currentIndex, autoPlay: sonaba);
+    } else {
+      await _recargarConservando();
+    }
   }
 
   /// Reemplaza la canción actual conservando la posición (evita cortes al

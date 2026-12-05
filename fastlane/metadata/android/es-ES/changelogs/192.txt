@@ -1,0 +1,4 @@
+Bibliotecas grandes: Canciones, Aleatorio, Álbumes, Artistas y Carpetas ya ven todas las canciones (se quedaban en 200).
+Buscar ya no filtra el resto de la biblioteca: tras una búsqueda, Canciones, Álbumes, Artistas y Carpetas vuelven a mostrarlo todo.
+Temporizador de apagado: ya no suena un golpe de volumen justo antes de pausar, y si lo cancelas en los últimos segundos la música sigue.
+Quitar una canción de la cola mantiene sincronizado el reproductor: la canción quitada ya no suena.
