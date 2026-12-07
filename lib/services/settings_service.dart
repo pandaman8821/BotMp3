@@ -146,6 +146,32 @@ class SettingsService {
     await _prefs.setBool('import_media_audio', value);
   }
 
+  /// Buscar sola en internet (iTunes/Deezer) la carátula de las canciones que
+  /// no tienen. Solo se envían título y artista.
+  bool get autoCovers => _prefs.getBool('auto_covers') ?? true;
+
+  Future<void> setAutoCovers(bool value) async {
+    await _prefs.setBool('auto_covers', value);
+  }
+
+  /// Ids de canciones cuya carátula ya se buscó en internet sin éxito (para
+  /// no repetir la búsqueda en cada arranque).
+  Set<String> get caratulasSinExito =>
+      (_prefs.getStringList('caratulas_sin_exito') ?? const <String>[]).toSet();
+
+  Future<void> setCaratulasSinExito(Set<String> ids) async {
+    await _prefs.setStringList('caratulas_sin_exito', ids.toList());
+  }
+
+  /// Canciones que ya sonaron en la pasada actual del aleatorio (sobrevive al
+  /// cierre de la app).
+  List<String> get aleatorioSonadas =>
+      _prefs.getStringList('aleatorio_sonadas') ?? const <String>[];
+
+  Future<void> setAleatorioSonadas(List<String> ids) async {
+    await _prefs.setStringList('aleatorio_sonadas', ids);
+  }
+
   /// Consentimiento explícito para enviar datos al proveedor de IA
   /// (política de Datos del usuario de Google Play: divulgación destacada).
   bool get aiConsent => _prefs.getBool('ai_consent_v1') ?? false;

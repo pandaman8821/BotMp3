@@ -1105,5 +1105,8 @@
   "eqpHeavy": "Rock pesado",
   "eqpVocal": "Vocal",
   "eqpBass": "Mais graves",
-  "eqpTreble": "Mais agudos"
+  "eqpTreble": "Mais agudos",
+  "autoCovers": "Capas automáticas",
+  "subAutoCovers": "Procura online as capas em falta (iTunes e Deezer). Só são enviados o título e o artista.",
+  "sleepTimerEndOfSong": "No fim da música"
 }

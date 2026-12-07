@@ -4232,6 +4232,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Treble boost'**
   String get eqpTreble;
+
+  /// No description provided for @autoCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic covers'**
+  String get autoCovers;
+
+  /// No description provided for @subAutoCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Finds missing covers online (iTunes and Deezer). Only the title and artist are sent.'**
+  String get subAutoCovers;
+
+  /// No description provided for @sleepTimerEndOfSong.
+  ///
+  /// In en, this message translates to:
+  /// **'When the current song ends'**
+  String get sleepTimerEndOfSong;
 }
 
 class _AppLocalizationsDelegate

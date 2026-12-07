@@ -2399,4 +2399,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get eqpTreble => 'ट्रेबल बूस्ट';
+
+  @override
+  String get autoCovers => 'स्वचालित कवर';
+
+  @override
+  String get subAutoCovers =>
+      'जो कवर नहीं हैं उन्हें ऑनलाइन (iTunes और Deezer) खोजता है। केवल शीर्षक और कलाकार भेजे जाते हैं।';
+
+  @override
+  String get sleepTimerEndOfSong => 'गाना खत्म होने पर';
 }

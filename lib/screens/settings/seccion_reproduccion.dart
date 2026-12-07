@@ -55,7 +55,13 @@ mixin _SeccionesReproduccion on State<SettingsScreen> {
                     onPressed: () => Navigator.of(dc).pop(0),
                     child: Text(AppLocalizations.of(context).sleepTimerCancel),
                   ),
-                  for (final int m in <int>[15, 30, 60, 90])
+                  // -1 = pausar al terminar la canción que suena.
+                  if (player.current != null)
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.of(dc).pop(-1),
+                      child: Text(AppLocalizations.of(context).sleepTimerEndOfSong),
+                    ),
+                  for (final int m in <int>[5, 15, 30, 60, 90])
                     SimpleDialogOption(
                       onPressed: () => Navigator.of(dc).pop(m),
                       child: Text(AppLocalizations.of(context).sleepTimerMinutes(m)),
@@ -64,7 +70,9 @@ mixin _SeccionesReproduccion on State<SettingsScreen> {
               ),
             );
             if (minutos == null) return;
-            if (minutos == 0) {
+            if (minutos == -1) {
+              player.startSleepAtEndOfSong();
+            } else if (minutos == 0) {
               player.cancelSleepTimer();
             } else {
               player.startSleepTimer(Duration(minutes: minutos));

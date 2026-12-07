@@ -2413,4 +2413,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eqpTreble => 'Treble boost';
+
+  @override
+  String get autoCovers => 'Automatic covers';
+
+  @override
+  String get subAutoCovers =>
+      'Finds missing covers online (iTunes and Deezer). Only the title and artist are sent.';
+
+  @override
+  String get sleepTimerEndOfSong => 'When the current song ends';
 }

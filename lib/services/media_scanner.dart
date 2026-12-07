@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../models/song.dart';
 import '../core/constants.dart';
+import '../core/limpieza_nombres.dart';
 
 /// Una pista tal y como la devuelve MediaStore (antes de convertirse en [Song]).
 class ScannedTrack {
@@ -63,10 +64,17 @@ class ScannedTrack {
   String get songId => 'ms_$mediaId';
 
   Song toSong({String? coverPath}) {
-    final String cleanTitle = title.isEmpty ? 'Sin título' : title;
-    final String cleanArtist = (artist.isEmpty || artist == '<unknown>')
+    // MediaStore suele dejar «Artista - Título (Www.Web.Net)» en el título y
+    // el artista en <unknown>: se separa y se limpia.
+    final ({String titulo, String artista}) arreglado = arreglarNombreCancion(
+      title,
+      artist,
+      esDesconocido: Song.esArtistaDesconocido,
+    );
+    final String cleanTitle = arreglado.titulo.isEmpty ? 'Sin título' : arreglado.titulo;
+    final String cleanArtist = Song.esArtistaDesconocido(arreglado.artista)
         ? 'Artista desconocido'
-        : artist;
+        : arreglado.artista;
     return Song(
       id: songId,
       path: source,

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/constants.dart';
 import '../core/formatters.dart';
+import '../core/limpieza_nombres.dart';
 import '../models/playlist.dart';
 import '../models/song.dart';
 import 'metadata_service.dart';
@@ -54,12 +55,45 @@ class LibraryService {
           _playlists.add(Playlist.fromJson(item));
         }
       }
+      _nombresArreglados = (data['nombresArreglados'] as num?)?.toInt() ?? 0;
     }
+    if (_nombresArreglados < _versionArregloNombres && _songs.isNotEmpty) {
+      arreglarNombres();
+      _nombresArreglados = _versionArregloNombres;
+      await _persist();
+    }
+  }
+
+  /// Versión del arreglo de nombres ya aplicado a la biblioteca guardada.
+  /// Se aplica una sola vez: si luego el usuario edita una canción a mano,
+  /// no se le vuelve a tocar.
+  static const int _versionArregloNombres = 1;
+  int _nombresArreglados = 0;
+
+  /// Separa «Artista - Título» y quita la basura de webs en las canciones ya
+  /// guardadas. Devuelve cuántas cambiaron.
+  int arreglarNombres() {
+    int cambiadas = 0;
+    for (int i = 0; i < _songs.length; i++) {
+      final Song song = _songs[i];
+      final ({String titulo, String artista}) arreglado = arreglarNombreCancion(
+        song.title,
+        song.artist,
+        esDesconocido: Song.esArtistaDesconocido,
+      );
+      if (arreglado.titulo.isEmpty) continue;
+      if (arreglado.titulo == song.title && arreglado.artista == song.artist) continue;
+      _songs[i] = song.copyWith(title: arreglado.titulo, artist: arreglado.artista);
+      _searchIndex[song.id] = _songs[i].searchBlob;
+      cambiadas++;
+    }
+    return cambiadas;
   }
 
   Future<void> _persist() async {
     await _storage.writeJson(StorageKeys.library, <String, dynamic>{
       'version': 1,
+      'nombresArreglados': _nombresArreglados,
       'updatedAt': DateTime.now().toIso8601String(),
       'songs': _songs.map((Song song) => song.toJson()).toList(),
       'playlists': _playlists.map((Playlist playlist) => playlist.toJson()).toList(),

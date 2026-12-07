@@ -2427,6 +2427,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get eqpTreble => 'Mais agudos';
+
+  @override
+  String get autoCovers => 'Capas automáticas';
+
+  @override
+  String get subAutoCovers =>
+      'Procura online as capas em falta (iTunes e Deezer). Só são enviados o título e o artista.';
+
+  @override
+  String get sleepTimerEndOfSong => 'No fim da música';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -4852,4 +4862,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get eqpTreble => 'Mais agudos';
+
+  @override
+  String get autoCovers => 'Capas automáticas';
+
+  @override
+  String get subAutoCovers =>
+      'Procura na internet as capas que faltam (iTunes e Deezer). Só o título e o artista são enviados.';
+
+  @override
+  String get sleepTimerEndOfSong => 'No fim da música';
 }

@@ -39,8 +39,21 @@ class PlayerProvider extends ChangeNotifier {
   bool get playing => service.estaSonando;
 
   Duration? get sleepRemaining => service.sleepRemaining;
-  void startSleepTimer(Duration d) => service.startSleepTimer(d);
-  void cancelSleepTimer() => service.cancelSleepTimer();
+  bool get sleepAtEndOfSong => service.sleepAtEndOfSong;
+  void startSleepTimer(Duration d) {
+    service.startSleepTimer(d);
+    notifyListeners();
+  }
+
+  void startSleepAtEndOfSong() {
+    service.startSleepAtEndOfSong();
+    notifyListeners();
+  }
+
+  void cancelSleepTimer() {
+    service.cancelSleepTimer();
+    notifyListeners();
+  }
   Future<void> moveInQueue(int from, int to) async {
     await service.moveInQueue(from, to);
     notifyListeners();

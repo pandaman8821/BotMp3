@@ -1105,5 +1105,8 @@
   "eqpHeavy": "重摇滚",
   "eqpVocal": "人声",
   "eqpBass": "低音增强",
-  "eqpTreble": "高音增强"
+  "eqpTreble": "高音增强",
+  "autoCovers": "自动封面",
+  "subAutoCovers": "在线（iTunes 和 Deezer）查找缺少的封面。只发送歌名和歌手。",
+  "sleepTimerEndOfSong": "当前歌曲结束时"
 }

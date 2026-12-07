@@ -16,6 +16,7 @@ import '../services/library_database.dart';
 import '../services/settings_service.dart';
 import '../services/storage_service.dart';
 import '../services/media_scanner.dart';
+import '../services/cover_finder.dart';
 
 /// Estado de la biblioteca: canciones, listas, filtros y búsqueda global.
 class LibraryProvider extends ChangeNotifier {
@@ -330,6 +331,75 @@ class LibraryProvider extends ChangeNotifier {
     if (covers.isNotEmpty) await _service.setCoversBulk(covers);
     if (processed > 0) _scanMessage = UiStrings.loc.scanCovers(processed);
     notifyListeners();
+  }
+
+  bool _buscandoCaratulas = false;
+
+  /// Busca sola las carátulas que faltan: primero la del álbum en el teléfono
+  /// y, si no hay y está activado, en internet (iTunes/Deezer) exigiendo que
+  /// coincida el artista. Va de a pocas por vez y recuerda las que no se
+  /// encontraron para no repetir la búsqueda en cada arranque.
+  Future<int> buscarCaratulasFaltantes({int maximo = 40}) async {
+    if (_buscandoCaratulas) return 0;
+    _buscandoCaratulas = true;
+    int puestas = 0;
+    try {
+      final SettingsService ajustes = await SettingsService.instance();
+      if (!ajustes.autoCovers) return 0;
+      final Set<String> sinExito = ajustes.caratulasSinExito;
+      final List<Song> faltan = _service.songs.where((Song s) {
+        if (sinExito.contains(s.id) || s.artistaDesconocido) return false;
+        if (pareceAudioDeApp(s)) return false;
+        final String? c = s.coverPath;
+        return c == null || c.isEmpty || !File(c).existsSync();
+      }).take(maximo).toList(growable: false);
+      if (faltan.isEmpty) return 0;
+
+      final Map<String, String> nuevas = <String, String>{};
+      // Las que fallan solo se recuerdan si alguna búsqueda funcionó: si todas
+      // fallan lo más probable es que no haya internet y se reintenta luego.
+      final List<String> fallidas = <String>[];
+      for (final Song song in faltan) {
+        String? ruta = await MediaScanner.albumArtForTrack(song.id);
+        if (ruta == null || !File(ruta).existsSync()) {
+          ruta = null;
+          final Uint8List? bytes = await CoverFinder.search(
+            song.title,
+            song.artist,
+            exigirArtista: true,
+          );
+          if (bytes != null) {
+            ruta = await StorageService.instance.saveCoverBytes(song.id, bytes);
+          }
+          // Pausa corta entre búsquedas para no saturar los servicios.
+          await Future<void>.delayed(const Duration(milliseconds: 800));
+        }
+        if (ruta != null) {
+          nuevas[song.id] = ruta;
+          puestas++;
+        } else {
+          fallidas.add(song.id);
+        }
+        if (nuevas.length >= 10) {
+          await _service.setCoversBulk(nuevas);
+          nuevas.clear();
+          notifyListeners();
+        }
+      }
+      if (nuevas.isNotEmpty) {
+        await _service.setCoversBulk(nuevas);
+        notifyListeners();
+      }
+      if (puestas > 0) {
+        sinExito.addAll(fallidas);
+        await ajustes.setCaratulasSinExito(sinExito);
+      }
+    } catch (error) {
+      debugPrint('No se pudieron buscar carátulas: $error');
+    } finally {
+      _buscandoCaratulas = false;
+    }
+    return puestas;
   }
 
   /// Usa el indice SQLite para acotar los candidatos de la busqueda.

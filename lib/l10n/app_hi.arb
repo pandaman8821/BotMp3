@@ -1105,5 +1105,8 @@
   "eqpHeavy": "हैवी रॉक",
   "eqpVocal": "वोकल",
   "eqpBass": "बेस बूस्ट",
-  "eqpTreble": "ट्रेबल बूस्ट"
+  "eqpTreble": "ट्रेबल बूस्ट",
+  "autoCovers": "स्वचालित कवर",
+  "subAutoCovers": "जो कवर नहीं हैं उन्हें ऑनलाइन (iTunes और Deezer) खोजता है। केवल शीर्षक और कलाकार भेजे जाते हैं।",
+  "sleepTimerEndOfSong": "गाना खत्म होने पर"
 }

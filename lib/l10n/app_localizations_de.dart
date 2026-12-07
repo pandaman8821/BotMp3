@@ -2429,4 +2429,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get eqpTreble => 'Höhen-Boost';
+
+  @override
+  String get autoCovers => 'Automatische Cover';
+
+  @override
+  String get subAutoCovers =>
+      'Sucht fehlende Cover online (iTunes und Deezer). Es werden nur Titel und Künstler gesendet.';
+
+  @override
+  String get sleepTimerEndOfSong => 'Am Ende des Titels';
 }

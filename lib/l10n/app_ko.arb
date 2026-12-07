@@ -1105,5 +1105,8 @@
   "eqpHeavy": "하드 록",
   "eqpVocal": "보컬",
   "eqpBass": "저음 강화",
-  "eqpTreble": "고음 강화"
+  "eqpTreble": "고음 강화",
+  "autoCovers": "자동 앨범 커버",
+  "subAutoCovers": "없는 커버를 온라인(iTunes, Deezer)에서 찾습니다. 제목과 아티스트만 전송됩니다.",
+  "sleepTimerEndOfSong": "현재 곡이 끝나면"
 }

@@ -4,10 +4,12 @@ import '../core/motion.dart';
 import '../services/cover_palette.dart';
 import '../l10n/app_localizations.dart';
 import '../services/settings_service.dart';
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:provider/provider.dart';
 
 import '../providers/player_provider.dart';
@@ -36,6 +38,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   int _index = 0;
+  bool _fabVisible = true;
 
   /// Animación de entrada del contenido al cambiar de pestaña.
   late final AnimationController _tabTransition = AnimationController(
@@ -55,7 +58,10 @@ class _HomeShellState extends State<HomeShell>
   void _changeTab(int value) {
     Hapticos.toque();
     if (value == _index) return;
-    setState(() => _index = value);
+    setState(() {
+      _index = value;
+      _fabVisible = true;
+    });
     if (!MediaQuery.disableAnimationsOf(context)) {
       _tabTransition.forward(from: 0);
     }
@@ -122,6 +128,8 @@ class _HomeShellState extends State<HomeShell>
     if (!mounted) return;
     final LibraryProvider library = context.read<LibraryProvider>();
     final int added = await library.autoScan();
+    // Carátulas que faltan, en segundo plano (de a 40 por vez).
+    unawaited(library.buscarCaratulasFaltantes());
     // Copia de seguridad interna si han pasado 7 dias (no sube nada fuera).
     await library.autoBackup();
     // Si la caché crece demasiado, se limpia sola (nunca borra audio en uso).
@@ -191,13 +199,39 @@ class _HomeShellState extends State<HomeShell>
             ),
           );
         },
-        child: IndexedStack(index: _index, children: _screens),
+        // Al bajar por la lista el botón «Importar» se esconde (tapaba la
+        // última canción) y vuelve al subir.
+        child: NotificationListener<UserScrollNotification>(
+          onNotification: (UserScrollNotification n) {
+            if (n.metrics.axis != Axis.vertical) return false;
+            final bool mostrar = n.direction == ScrollDirection.forward ||
+                (n.direction == ScrollDirection.idle && n.metrics.pixels <= 0);
+            if (n.direction == ScrollDirection.reverse && _fabVisible) {
+              setState(() => _fabVisible = false);
+            } else if (mostrar && !_fabVisible) {
+              setState(() => _fabVisible = true);
+            }
+            return false;
+          },
+          child: IndexedStack(index: _index, children: _screens),
+        ),
       ),
       floatingActionButton: _index == 0
-          ? FloatingActionButton.extended(
-              onPressed: () => AppDialogs.importSongs(context),
-              icon: const Icon(Icons.library_add),
-              label: Text(AppLocalizations.of(context).importSongs),
+          ? AnimatedScale(
+              scale: _fabVisible ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: context.select((LibraryProvider l) => l.songs.isEmpty)
+                  ? FloatingActionButton.extended(
+                      onPressed: () => AppDialogs.importSongs(context),
+                      icon: const Icon(Icons.library_add),
+                      label: Text(AppLocalizations.of(context).importSongs),
+                    )
+                  // Con canciones basta el icono: ocupa mucho menos.
+                  : FloatingActionButton.small(
+                      onPressed: _fabVisible ? () => AppDialogs.importSongs(context) : null,
+                      tooltip: AppLocalizations.of(context).importSongs,
+                      child: const Icon(Icons.library_add),
+                    ),
             )
           : null,
       bottomNavigationBar: GlassGroup(

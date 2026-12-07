@@ -2424,4 +2424,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get eqpTreble => 'Più alti';
+
+  @override
+  String get autoCovers => 'Copertine automatiche';
+
+  @override
+  String get subAutoCovers =>
+      'Cerca online le copertine mancanti (iTunes e Deezer). Vengono inviati solo titolo e artista.';
+
+  @override
+  String get sleepTimerEndOfSong => 'Alla fine del brano';
 }

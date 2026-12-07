@@ -2347,6 +2347,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get eqpTreble => '高音增强';
+
+  @override
+  String get autoCovers => '自动封面';
+
+  @override
+  String get subAutoCovers => '在线（iTunes 和 Deezer）查找缺少的封面。只发送歌名和歌手。';
+
+  @override
+  String get sleepTimerEndOfSong => '当前歌曲结束时';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -4692,4 +4701,13 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get eqpTreble => '高音增强';
+
+  @override
+  String get autoCovers => '自动封面';
+
+  @override
+  String get subAutoCovers => '在线（iTunes 和 Deezer）查找缺少的封面。只发送歌名和歌手。';
+
+  @override
+  String get sleepTimerEndOfSong => '当前歌曲结束时';
 }

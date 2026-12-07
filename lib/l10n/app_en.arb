@@ -1379,5 +1379,8 @@
   "eqpHeavy": "Heavy rock",
   "eqpVocal": "Vocal",
   "eqpBass": "Bass boost",
-  "eqpTreble": "Treble boost"
+  "eqpTreble": "Treble boost",
+  "autoCovers": "Automatic covers",
+  "subAutoCovers": "Finds missing covers online (iTunes and Deezer). Only the title and artist are sent.",
+  "sleepTimerEndOfSong": "When the current song ends"
 }

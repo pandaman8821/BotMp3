@@ -128,7 +128,19 @@ class PlayerService {
   double get volumenUsuario => _lastVolume;
 
   /// Canciones ya reproducidas en la pasada actual de aleatorio.
-  final Set<String> _sonadasEnPasada = <String>{};
+  /// Se guarda en Ajustes: así cerrar la app no reinicia la pasada.
+  Set<String>? _sonadasCache;
+  Set<String> get _sonadasEnPasada => _sonadasCache ??=
+      (SettingsService.actual?.aleatorioSonadas ?? const <String>[]).toSet();
+
+  void _guardarSonadas() {
+    final SettingsService? ajustes = SettingsService.actual;
+    if (ajustes == null) return;
+    final List<String> ids = _sonadasEnPasada.toList();
+    // Tope por si la biblioteca es enorme: se quedan las más recientes.
+    unawaited(ajustes.setAleatorioSonadas(
+        ids.length > 5000 ? ids.sublist(ids.length - 5000) : ids));
+  }
 
   /// Cuenta la reproduccion solo si la cancion sigue sonando a los 20 s.
   Timer? _temporizadorRecuento;
@@ -160,7 +172,7 @@ class PlayerService {
         : (_player.currentIndex ?? -1);
     if (indice < 0 || indice >= _queue.length) return;
     final Song cancion = _queue[indice];
-    _sonadasEnPasada.add(cancion.id);
+    if (_sonadasEnPasada.add(cancion.id)) _guardarSonadas();
     // Volumen propio de la cancion (normalizacion) al arrancar, salvo que un
     // fundido este en marcha: ese fundido ya termina en el volumen objetivo.
     if (!_enTransicion && !_fundiendoEntrada) {
@@ -271,6 +283,11 @@ class PlayerService {
 
   /// Tiempo que queda del temporizador de sueno (o null si esta apagado).
   Duration? get sleepRemaining {
+    if (_sleepAlFinal) {
+      final Duration total = _player.duration ?? Duration.zero;
+      final Duration resto = total - _player.position;
+      return resto.isNegative ? Duration.zero : resto;
+    }
     final DateTime? hasta = _sleepUntil;
     if (hasta == null) return null;
     final Duration resto = hasta.difference(DateTime.now());
@@ -399,8 +416,47 @@ class PlayerService {
     }
   }
 
+  /// Pausa al terminar la canción que suena ahora. Se vigila la posición cada
+  /// medio segundo: si la canción llega al final (o ya cambió a otra, por un
+  /// fundido o un salto), se pausa.
+  void startSleepAtEndOfSong() {
+    cancelSleepTimer();
+    final String? id = current?.id;
+    if (id == null) return;
+    final int generacion = _generacionSueno;
+    _sleepAlFinal = true;
+    _sleepTimer = Timer.periodic(const Duration(milliseconds: 500), (Timer t) async {
+      if (generacion != _generacionSueno) {
+        t.cancel();
+        return;
+      }
+      final Song? actual = current;
+      final Duration? total = _player.duration;
+      final bool cambio = actual == null || actual.id != id;
+      final bool alFinal = total != null &&
+          total > Duration.zero &&
+          total - _player.position <= const Duration(milliseconds: 1200);
+      if (!cambio && !alFinal) return;
+      t.cancel();
+      _sleepTimer = null;
+      _sleepAlFinal = false;
+      await _pausarSinFundido();
+      // Si ya había arrancado la siguiente, queda al principio para mañana.
+      if (cambio && actual != null) {
+        try {
+          await _player.seek(Duration.zero);
+        } catch (_) {}
+      }
+    });
+  }
+
+  /// El temporizador está en modo «al terminar la canción».
+  bool _sleepAlFinal = false;
+  bool get sleepAtEndOfSong => _sleepAlFinal;
+
   void cancelSleepTimer() {
     _generacionSueno++;
+    _sleepAlFinal = false;
     _sleepTimer?.cancel();
     _sleepTimer = null;
     _sleepUntil = null;
@@ -871,8 +927,13 @@ class PlayerService {
   /// canción queda delante. Después van las que aún no han sonado en esta
   /// pasada y al final las ya sonadas; cuando ya sonaron todas, empieza una
   /// pasada nueva.
-  List<Song> _barajar(List<Song> canciones, {int? primera}) =>
-      barajarCola(canciones, _sonadasEnPasada, _random, primera: primera);
+  List<Song> _barajar(List<Song> canciones, {int? primera}) {
+    final int antes = _sonadasEnPasada.length;
+    final List<Song> cola =
+        barajarCola(canciones, _sonadasEnPasada, _random, primera: primera);
+    if (_sonadasEnPasada.length != antes) _guardarSonadas();
+    return cola;
+  }
 
   /// Versión pura de [_barajar] (sin motor de audio): se puede probar sola.
   /// Si ya sonaron todas, vacía [sonadas] para empezar una pasada nueva.

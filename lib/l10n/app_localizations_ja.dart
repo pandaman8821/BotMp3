@@ -2351,4 +2351,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get eqpTreble => '高音強調';
+
+  @override
+  String get autoCovers => '自動カバーアート';
+
+  @override
+  String get subAutoCovers =>
+      '足りないカバーをオンラインで探します（iTunes・Deezer）。送信するのは曲名とアーティスト名だけです。';
+
+  @override
+  String get sleepTimerEndOfSong => 'この曲が終わったら';
 }

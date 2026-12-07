@@ -1105,5 +1105,8 @@
   "eqpHeavy": "Hardrock",
   "eqpVocal": "Gesang",
   "eqpBass": "Bass-Boost",
-  "eqpTreble": "Höhen-Boost"
+  "eqpTreble": "Höhen-Boost",
+  "autoCovers": "Automatische Cover",
+  "subAutoCovers": "Sucht fehlende Cover online (iTunes und Deezer). Es werden nur Titel und Künstler gesendet.",
+  "sleepTimerEndOfSong": "Am Ende des Titels"
 }

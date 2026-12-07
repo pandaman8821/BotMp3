@@ -1105,5 +1105,8 @@
   "eqpHeavy": "Hard rock",
   "eqpVocal": "Voce",
   "eqpBass": "Più bassi",
-  "eqpTreble": "Più alti"
+  "eqpTreble": "Più alti",
+  "autoCovers": "Copertine automatiche",
+  "subAutoCovers": "Cerca online le copertine mancanti (iTunes e Deezer). Vengono inviati solo titolo e artista.",
+  "sleepTimerEndOfSong": "Alla fine del brano"
 }

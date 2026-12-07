@@ -57,6 +57,16 @@ mixin _SeccionBiblioteca on State<SettingsScreen> {
         title: Text(AppLocalizations.of(context).importAppAudio),
         subtitle: Text(AppLocalizations.of(context).subImportAppAudio),
       ),
+      SwitchListTile(
+        value: settings.autoCovers,
+        onChanged: (bool value) async {
+          await settings.setAutoCovers(value);
+          // Sin esperar: la búsqueda sigue en segundo plano.
+          if (value) library.buscarCaratulasFaltantes().ignore();
+        },
+        title: Text(AppLocalizations.of(context).autoCovers),
+        subtitle: Text(AppLocalizations.of(context).subAutoCovers),
+      ),
       ListTile(
         leading: library.isScanning
             ? const SizedBox(

@@ -2356,4 +2356,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get eqpTreble => '고음 강화';
+
+  @override
+  String get autoCovers => '자동 앨범 커버';
+
+  @override
+  String get subAutoCovers =>
+      '없는 커버를 온라인(iTunes, Deezer)에서 찾습니다. 제목과 아티스트만 전송됩니다.';
+
+  @override
+  String get sleepTimerEndOfSong => '현재 곡이 끝나면';
 }

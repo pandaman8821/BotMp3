@@ -1,4 +1,5 @@
 import 'ui_strings.dart';
+import 'limpieza_nombres.dart';
 import 'package:intl/intl.dart';
 import 'dart:math' as math;
 
@@ -95,13 +96,11 @@ class Formatters {
 
   /// Intenta separar "Artista - Título" del nombre de archivo.
   static (String artist, String title) guessArtistAndTitle(String fileName) {
-    final String cleaned = prettyFileName(fileName);
-    final List<String> parts = cleaned.split(' - ');
-    if (parts.length >= 2) {
-      final String artist = parts.first.trim();
-      final String title = parts.sublist(1).join(' - ').trim();
-      if (artist.isNotEmpty && title.isNotEmpty) return (artist, title);
-    }
+    final String bonito = prettyFileName(fileName);
+    final String limpio = limpiarRuidoDeNombre(bonito);
+    final String cleaned = limpio.isEmpty ? bonito : limpio;
+    final (String, String)? partes = separarArtistaTitulo(cleaned);
+    if (partes != null) return partes;
     return ('Artista desconocido', cleaned.isEmpty ? 'Sin título' : cleaned);
   }
 

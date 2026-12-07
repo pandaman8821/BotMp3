@@ -2433,4 +2433,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get eqpTreble => 'Plus d’aigus';
+
+  @override
+  String get autoCovers => 'Pochettes automatiques';
+
+  @override
+  String get subAutoCovers =>
+      'Cherche en ligne les pochettes manquantes (iTunes et Deezer). Seuls le titre et l\'artiste sont envoyés.';
+
+  @override
+  String get sleepTimerEndOfSong => 'À la fin du morceau';
 }

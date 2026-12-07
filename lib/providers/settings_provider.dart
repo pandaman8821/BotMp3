@@ -26,6 +26,13 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get autoCovers => _service.autoCovers;
+
+  Future<void> setAutoCovers(bool value) async {
+    await _service.setAutoCovers(value);
+    notifyListeners();
+  }
+
   /// Cuántas canciones pide el Modo DJ a la vez.
   int get djCanciones => _service.djCanciones;
 

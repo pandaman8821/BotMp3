@@ -1105,5 +1105,8 @@
   "eqpHeavy": "ハードロック",
   "eqpVocal": "ボーカル",
   "eqpBass": "低音強調",
-  "eqpTreble": "高音強調"
+  "eqpTreble": "高音強調",
+  "autoCovers": "自動カバーアート",
+  "subAutoCovers": "足りないカバーをオンラインで探します（iTunes・Deezer）。送信するのは曲名とアーティスト名だけです。",
+  "sleepTimerEndOfSong": "この曲が終わったら"
 }

@@ -1,0 +1,6 @@
+- Cleaner names: 'Artist - Title' is split automatically and site tags like (Www.…Net) or (By …) are removed.
+- Non-music audio (fish-audio-…, recordings) is kept apart.
+- Automatic covers: finds missing artwork (can be turned off in Settings).
+- Shuffle remembers what already played, even after closing the app.
+- Sleep timer: 5 min and 'when the current song ends'.
+- The Import button no longer covers the last song.

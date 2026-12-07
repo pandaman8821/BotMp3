@@ -1324,5 +1324,8 @@
   "eqpHeavy": "Rock pesado",
   "eqpVocal": "Voces",
   "eqpBass": "Más graves",
-  "eqpTreble": "Más agudos"
+  "eqpTreble": "Más agudos",
+  "autoCovers": "Carátulas automáticas",
+  "subAutoCovers": "Busca en internet (iTunes y Deezer) las carátulas que faltan. Solo se envían título y artista.",
+  "sleepTimerEndOfSong": "Al terminar la canción"
 }

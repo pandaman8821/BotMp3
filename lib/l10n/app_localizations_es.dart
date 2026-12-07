@@ -2428,4 +2428,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get eqpTreble => 'Más agudos';
+
+  @override
+  String get autoCovers => 'Carátulas automáticas';
+
+  @override
+  String get subAutoCovers =>
+      'Busca en internet (iTunes y Deezer) las carátulas que faltan. Solo se envían título y artista.';
+
+  @override
+  String get sleepTimerEndOfSong => 'Al terminar la canción';
 }

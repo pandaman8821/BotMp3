@@ -1,6 +1,7 @@
 import 'dart:convert';
 import '../models/song.dart';
 import 'ui_strings.dart';
+import 'limpieza_nombres.dart';
 
 /// Utilidades de texto compartidas por la lista, la búsqueda y el escaneo.
 
@@ -69,7 +70,11 @@ bool pareceAudioDeApp(Song song) {
   for (final String marca in _marcasDeApps) {
     if (pista.contains(marca)) return true;
   }
-  return false;
+  // Audios generados o grabaciones con nombre de fecha: «fish-audio-20261201-173217».
+  final String archivo = song.path.split(RegExp(r'[\\/]')).last;
+  final int punto = archivo.lastIndexOf('.');
+  final String base = punto > 0 ? archivo.substring(0, punto) : archivo;
+  return pareceAudioGenerado(song.title) || pareceAudioGenerado(base);
 }
 
 /// Deja el texto de la IA listo para leer: quita los bloques internos de órdenes
