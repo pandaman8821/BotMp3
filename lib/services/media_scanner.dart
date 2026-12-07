@@ -80,7 +80,7 @@ class ScannedTrack {
       path: source,
       title: cleanTitle,
       artist: cleanArtist,
-      album: album,
+      album: limpiarRuidoDeNombre(album),
       year: year > 3000 ? 0 : year,
       genre: GenreCatalog.normalize(_guessGenre(album, cleanTitle)),
       durationMs: durationMs,

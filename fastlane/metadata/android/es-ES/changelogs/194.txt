@@ -1,0 +1,6 @@
+- Nombres más limpios: «Artista - Título» se separa solo y se quitan webs como (Www.…Net) o (By …) del título, el artista y el álbum.
+- Audios que no son música (fish-audio-…, grabaciones) quedan aparte.
+- Carátulas automáticas: busca las que faltan (se puede apagar en Ajustes).
+- El aleatorio recuerda lo que ya sonó aunque cierres la app.
+- Temporizador: 5 min y «al terminar la canción».
+- El botón Importar ya no tapa la última canción.

@@ -67,7 +67,7 @@ class LibraryService {
   /// Versión del arreglo de nombres ya aplicado a la biblioteca guardada.
   /// Se aplica una sola vez: si luego el usuario edita una canción a mano,
   /// no se le vuelve a tocar.
-  static const int _versionArregloNombres = 1;
+  static const int _versionArregloNombres = 2; // 2 = también el álbum
   int _nombresArreglados = 0;
 
   /// Separa «Artista - Título» y quita la basura de webs en las canciones ya
@@ -82,8 +82,18 @@ class LibraryService {
         esDesconocido: Song.esArtistaDesconocido,
       );
       if (arreglado.titulo.isEmpty) continue;
-      if (arreglado.titulo == song.title && arreglado.artista == song.artist) continue;
-      _songs[i] = song.copyWith(title: arreglado.titulo, artist: arreglado.artista);
+      // Álbumes que son solo una web («www.buscan….com») quedan vacíos.
+      final String album = limpiarRuidoDeNombre(song.album);
+      if (arreglado.titulo == song.title &&
+          arreglado.artista == song.artist &&
+          album == song.album) {
+        continue;
+      }
+      _songs[i] = song.copyWith(
+        title: arreglado.titulo,
+        artist: arreglado.artista,
+        album: album,
+      );
       _searchIndex[song.id] = _songs[i].searchBlob;
       cambiadas++;
     }

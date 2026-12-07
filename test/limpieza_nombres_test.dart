@@ -22,6 +22,10 @@ void main() {
     expect(limpiarRuidoDeNombre('Tu Cuerpo (DominicanHipHop.Com)'), 'Tu Cuerpo');
     expect(limpiarRuidoDeNombre('SaveVid.Net_Mi Cancion'), 'Mi Cancion');
     expect(limpiarRuidoDeNombre('Tema - Www.FlowHot.Net'), 'Tema');
+    // Álbumes que son solo una web quedan vacíos; los normales no cambian.
+    expect(limpiarRuidoDeNombre('www.buscandomusica.com'), '');
+    expect(limpiarRuidoDeNombre('Mixtape 2011 (Www.FlowHot.Net)'), 'Mixtape 2011');
+    expect(limpiarRuidoDeNombre('No hay truco'), 'No hay truco');
   });
 
   test('no toca títulos normales ni números de pista como artista', () {
