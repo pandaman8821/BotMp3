@@ -118,46 +118,47 @@ extension AiProviderInfo on AiProvider {
     }
   }
 
-  /// Modelos recomendados (el primero es el que se usa por defecto).
+  /// Modelos que ofrece el selector: el catálogo real descargado de la API si
+  /// ya se tiene; si no, los [recomendados].
   List<String> get models {
-    // Si ya se descargo el catalogo real de la API, manda sobre la lista fija.
     final List<String>? enCache = AudioFormats.cacheModelos[name];
     if (enCache != null && enCache.isNotEmpty) return enCache;
+    return recomendados;
+  }
+
+  /// Lista fija revisada el 2026-12-26 en la documentación oficial de cada
+  /// proveedor. El primero es el que se usa por defecto.
+  List<String> get recomendados {
     switch (this) {
       case AiProvider.openai:
-        return <String>[
-            'gpt-4o',
-            'gpt-4o-mini',
-            'gpt-4.1',
-            'gpt-4.1-mini',
-            'o4-mini',
-          ];
+        return const <String>['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.2-sol'];
       case AiProvider.deepseek:
-        // Nombres VIGENTES de la API de DeepSeek. Los antiguos
-        // `deepseek-chat` y `deepseek-reasoner` ya no existen.
-        return <String>['deepseek-flash', 'deepseek-v4-pro'];
+        return const <String>['deepseek-flash', 'deepseek-v4-pro'];
       case AiProvider.gemini:
-        // Los mas nuevos y gratuitos van primero (plan gratuito de Google):
-        // flash y flash-lite se pueden usar sin pagar.
-        return <String>[
-            'gemini-3.8-flash',
-            'gemini-3.6-flash',
-            'gemini-3.5-flash-lite',
-            'gemini-3.1-flash-lite',
-            'gemini-2.5-flash',
-            'gemini-2.0-flash',
-            'gemini-2.5-pro',
-          ];
+        // Todos entran en el plan gratuito de Google.
+        return const <String>[
+          'gemini-3.8-flash',
+          'gemini-3.6-flash',
+          'gemini-3.5-flash-lite',
+          'gemini-3.1-flash-lite',
+        ];
       case AiProvider.claude:
-        return <String>[
-            'claude-sonnet-4-20250514',
-            'claude-3-7-sonnet-20250219',
-            'claude-3-5-haiku-20241022',
-          ];
+        return const <String>[
+          'claude-sonnet-5-6',
+          'claude-haiku-5-5',
+          'claude-opus-5-6',
+        ];
     }
   }
 
-  String get defaultModel => models.first;
+  /// El primer recomendado que siga existiendo en el catálogo descargado.
+  String get defaultModel {
+    final List<String> disponibles = models;
+    return recomendados.firstWhere(
+      disponibles.contains,
+      orElse: () => disponibles.first,
+    );
+  }
 
   /// Pista corta sobre un modelo concreto (se muestra bajo el selector).
   String? hintFor(String model) {
@@ -166,32 +167,28 @@ extension AiProviderInfo on AiProvider {
         return UiStrings.loc.aiHintRecommended;
       case 'deepseek-v4-pro':
         return UiStrings.loc.aiHintDsPro;
-      case 'deepseek-chat':
-      case 'deepseek-reasoner':
-        return UiStrings.loc.aiHintDsRetired;
-      case 'gpt-4o':
-        return UiStrings.loc.aiHintBalanced;
-      case 'gpt-4o-mini':
+      case 'gpt-6-luna':
         return UiStrings.loc.aiHintVeryFast;
-      case 'o1':
-      case 'o1-mini':
+      case 'gpt-6.1-terra':
+        return UiStrings.loc.aiHintBalanced;
+      case 'gpt-6.2-sol':
+      case 'claude-opus-5-6':
+      case 'gemini-4-carbon':
+      case 'gemini-4-neon':
+      case 'gemini-3.1-pro-preview':
         return UiStrings.loc.aiHintO1;
       case 'gemini-3.8-flash':
-      case 'gemini-3.6-flash':
         return UiStrings.loc.aiHintGeminiNew;
+      case 'gemini-3.6-flash':
+        return UiStrings.loc.aiHintGoogleFree;
       case 'gemini-3.5-flash-lite':
       case 'gemini-3.1-flash-lite':
         return UiStrings.loc.aiHintGeminiLite;
-      case 'gemini-2.0-flash':
-      case 'gemini-2.5-flash':
-        return 'Fast, with Google’s generous free tier.';
-      case 'gemini-2.5-pro':
-        return UiStrings.loc.aiHintGeminiPro;
-      case 'claude-3-5-haiku-latest':
+      case 'claude-haiku-5-5':
         return UiStrings.loc.aiHintClaudeFast;
-      case 'claude-3-5-sonnet-latest':
+      case 'claude-sonnet-5-6':
         return UiStrings.loc.aiHintClaudeBalanced;
-      case 'claude-3-opus-latest':
+      case 'claude-fable-5-2':
         return UiStrings.loc.aiHintClaudeOpus;
     }
     return null;
@@ -307,16 +304,55 @@ class StorageKeys {
 }
 
 /// ¿Este modelo del proveedor entra en el plan gratuito?
+///
+/// Solo Google ofrece uno en su API. Antes también se marcaban como «Gratis»
+/// modelos baratos, pero de pago, de OpenAI, DeepSeek y Claude.
 bool esModeloGratis(AiProvider provider, String modelo) {
+  if (provider != AiProvider.gemini) return false;
   final String m = modelo.toLowerCase();
-  switch (provider) {
-    case AiProvider.gemini:
-      return m.contains('flash');
-    case AiProvider.deepseek:
-      return m.contains('flash');
-    case AiProvider.openai:
-      return m.contains('mini');
-    case AiProvider.claude:
-      return m.contains('haiku');
-  }
+  return m.contains('flash') || m.contains('helium') || m.contains('hydrogen');
 }
+
+/// Modelos retirados (o con fecha de cierre) → sustituto vigente.
+///
+/// Quien tenga guardado uno de estos pasa solo al nuevo, y el selector deja de
+/// ofrecerlos. Fuente: páginas de «deprecations» de cada proveedor, 2026-12-26.
+const Map<String, String> modelosRetirados = <String, String>{
+  // DeepSeek
+  'deepseek-chat': 'deepseek-flash',
+  'deepseek-v4-flash': 'deepseek-flash',
+  'deepseek-reasoner': 'deepseek-v4-pro',
+  // OpenAI (GPT-4o y 4.1 cierran el 2027-01-14)
+  'gpt-4o': 'gpt-6-luna',
+  'gpt-4o-mini': 'gpt-6-luna',
+  'gpt-4.1': 'gpt-6-luna',
+  'gpt-4.1-mini': 'gpt-6-luna',
+  'gpt-4.1-nano': 'gpt-6-luna',
+  'gpt-5-nano': 'gpt-6-luna',
+  'gpt-5.4-nano': 'gpt-6-luna',
+  'gpt-5-mini': 'gpt-6.1-terra',
+  'o1-mini': 'gpt-6.1-terra',
+  'o3-mini': 'gpt-6.1-terra',
+  'o4-mini': 'gpt-6.1-terra',
+  'gpt-5': 'gpt-6.2-sol',
+  'gpt-5.1': 'gpt-6.2-sol',
+  'o1': 'gpt-6.2-sol',
+  'o3': 'gpt-6.2-sol',
+  // Gemini
+  'gemini-2.0-flash-lite': 'gemini-3.1-flash-lite',
+  'gemini-2.0-flash': 'gemini-3.6-flash',
+  'gemini-2.5-flash': 'gemini-3.5-flash-lite',
+  'gemini-2.5-pro': 'gemini-3.8-flash',
+  'gemini-3.5-flash': 'gemini-3.6-flash',
+  'gemini-3.7-flash': 'gemini-3.8-flash',
+  // Claude
+  'claude-3-haiku-20240307': 'claude-haiku-5-5',
+  'claude-3-5-haiku-20241022': 'claude-haiku-5-5',
+  'claude-3-5-haiku-latest': 'claude-haiku-5-5',
+  'claude-3-5-sonnet-latest': 'claude-sonnet-5-6',
+  'claude-3-7-sonnet-20250219': 'claude-sonnet-5-6',
+  'claude-3-7-sonnet-latest': 'claude-sonnet-5-6',
+  'claude-sonnet-4-20250514': 'claude-sonnet-5-6',
+  'claude-3-opus-latest': 'claude-opus-5-6',
+  'claude-opus-4-20250514': 'claude-opus-5-6',
+};

@@ -65,9 +65,9 @@ Sin anuncios, sin cuentas y sin rastreo: tu música nunca sale del teléfono.
 | Proveedor | Modelos |
 |---|---|
 | DeepSeek | `deepseek-flash` (recomendado), `deepseek-v4-pro` |
-| Google Gemini | `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-2.5-pro`, … |
-| OpenAI | `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o`, `o4-mini`, … |
-| Anthropic Claude | `claude-sonnet-4`, `claude-3-7-sonnet`, `claude-3-5-haiku` |
+| Google Gemini | `gemini-3.8-flash` (recomendado), `gemini-3.6-flash`, `gemini-3.5-flash-lite`, … |
+| OpenAI | `gpt-6-luna` (recomendado), `gpt-6.1-terra`, `gpt-6.2-sol`, … |
+| Anthropic Claude | `claude-sonnet-5-6` (recomendado), `claude-haiku-5-5`, `claude-opus-5-6`, … |
 
 También puedes escribir cualquier otro identificador de modelo con **«Otro…»**.
 

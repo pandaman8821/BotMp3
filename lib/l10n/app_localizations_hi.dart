@@ -1059,7 +1059,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'बहुत तेज़ और सस्ता; मेटाडेटा और प्लेलिस्ट के लिए पर्याप्त।';
 
   @override
-  String get aiHintO1 => 'तर्क: धीमा और महँगा; ऐप JSON मोड छोड़ देता है।';
+  String get aiHintO1 => 'तर्क: अधिक सक्षम, लेकिन धीमा और महँगा।';
 
   @override
   String get aiHintGoogleFree => 'तेज़, और Google का उदार मुफ़्त कोटा।';
@@ -1516,7 +1516,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get modelIdExample =>
-      'उदा.: gemini-2.5-flash, gpt-4o-mini, deepseek-flash…';
+      'उदा.: gemini-3.8-flash, gpt-6-luna, deepseek-flash…';
 
   @override
   String get useModel => 'उपयोग करें';
@@ -1527,7 +1527,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get aiHintGeminiNew =>
-      'सबसे नया Gemini, मुफ़्त कोटे में शामिल। सुझाया गया।';
+      'तेज़ Gemini, मुफ़्त कोटे में शामिल। सुझाया गया।';
 
   @override
   String get aiHintGeminiLite =>

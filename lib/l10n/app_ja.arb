@@ -343,7 +343,7 @@
   "aiHintDsRetired": "DeepSeekが廃止した名称です。deepseek-flashまたはdeepseek-v4-proを使ってください。",
   "aiHintBalanced": "バランスが良く流暢。価格対性能も良好。",
   "aiHintVeryFast": "非常に高速で安価。メタデータとプレイリストには十分。",
-  "aiHintO1": "推論型：低速で高価。この場合アプリはJSONモードを省略します。",
+  "aiHintO1": "推論型：高性能ですが、低速で高価です。",
   "aiHintGoogleFree": "高速で、Googleの無料枠が充実。",
   "aiHintGeminiPro": "高性能だが無料枠の消費が早い。",
   "aiHintClaudeFast": "Claudeで最速かつ最安のモデル。",
@@ -786,10 +786,10 @@
       }
     }
   },
-  "modelIdExample": "例: gemini-2.5-flash、gpt-4o-mini、deepseek-flash…",
+  "modelIdExample": "例: gemini-3.8-flash、gpt-6-luna、deepseek-flash…",
   "useModel": "使用",
   "modelsAutoHint": "無料モデルが先頭。3日ごとに自動更新されます。",
-  "aiHintGeminiNew": "最新のGemini。無料枠に含まれます。おすすめ。",
+  "aiHintGeminiNew": "高速なGemini。無料枠に含まれます。おすすめ。",
   "aiHintGeminiLite": "軽量Gemini：高速で、無料でもほぼ無制限。",
   "diagStatsLine": "記録: {log} · 今日: {today}",
   "@diagStatsLine": {

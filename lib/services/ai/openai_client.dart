@@ -17,6 +17,15 @@ class OpenAiCompatibleClient extends AiClient {
   @override
   AiProvider get provider => providerKind;
 
+  /// GPT-5 en adelante y la serie «o» razonan antes de responder; GPT-4 y
+  /// anteriores no.
+  static bool razonaOpenAi(String model) {
+    final String m = model.toLowerCase();
+    if (RegExp(r'^o\d').hasMatch(m)) return true;
+    final RegExpMatch? v = RegExp(r'^gpt-(\d+)').firstMatch(m);
+    return v != null && int.parse(v.group(1)!) >= 5;
+  }
+
   @override
   Future<String> complete(
     List<AiMessage> messages, {
@@ -25,20 +34,9 @@ class OpenAiCompatibleClient extends AiClient {
     double temperature = 0.7,
     int maxTokens = 1800,
   }) async {
-    // Los modelos de razonamiento (o1 / deepseek-reasoner) no aceptan
-    // temperature ni el rol "system": se adapta la petición.
-    final bool reasoningModel = model.startsWith('o1') || model.contains('reasoner');
-
     final List<Map<String, String>> payloadMessages = <Map<String, String>>[];
     if (systemPrompt != null && systemPrompt.trim().isNotEmpty) {
-      if (reasoningModel) {
-        payloadMessages.add(<String, String>{
-          'role': 'user',
-          'content': 'Instrucciones del sistema:\n$systemPrompt',
-        });
-      } else {
-        payloadMessages.add(<String, String>{'role': 'system', 'content': systemPrompt});
-      }
+      payloadMessages.add(<String, String>{'role': 'system', 'content': systemPrompt});
     }
     for (final AiMessage message in messages) {
       payloadMessages.add(<String, String>{
@@ -47,21 +45,13 @@ class OpenAiCompatibleClient extends AiClient {
       });
     }
 
-    // La API de DeepSeek activa el modo «thinking» por defecto. En las tareas
-    // con salida JSON (metadatos, listas, búsqueda, órdenes) se desactiva:
-    // responde antes, cuesta menos y no arriesga el formato. En conversación
-    // se deja activado para ganar calidad.
-    final bool esDeepSeek = baseUrl.contains('deepseek');
-
     final Map<String, dynamic> body = <String, dynamic>{
       'model': model,
       'messages': payloadMessages,
-      if (!reasoningModel) 'temperature': temperature,
-      'max_tokens': maxTokens,
-      if (json && !reasoningModel)
-        'response_format': <String, String>{'type': 'json_object'},
-      if (esDeepSeek)
-        'thinking': <String, String>{'type': json ? 'disabled' : 'enabled'},
+      if (json) 'response_format': <String, String>{'type': 'json_object'},
+      ...(providerKind == AiProvider.deepseek
+          ? _opcionesDeepSeek(json, temperature, maxTokens)
+          : _opcionesOpenAi(temperature, maxTokens)),
     };
 
     final Map<String, dynamic> response = await postJson(
@@ -82,9 +72,42 @@ class OpenAiCompatibleClient extends AiClient {
     }
     return content;
   }
+
+  /// Los modelos que razonan rechazan `max_tokens`, y `temperature` si no es
+  /// la de serie. El límite incluye lo que gastan pensando.
+  Map<String, dynamic> _opcionesOpenAi(double temperature, int maxTokens) {
+    if (razonaOpenAi(model)) {
+      return <String, dynamic>{
+        'max_completion_tokens': maxTokens + margenRazonamiento,
+        'reasoning_effort': 'low',
+      };
+    }
+    return <String, dynamic>{
+      'max_completion_tokens': maxTokens,
+      'temperature': temperature,
+    };
+  }
+
+  /// DeepSeek piensa por defecto. En las tareas con salida JSON (metadatos,
+  /// listas, búsqueda, órdenes) se desactiva: responde antes, cuesta menos y
+  /// no arriesga el formato. En conversación se deja, con esfuerzo bajo.
+  Map<String, dynamic> _opcionesDeepSeek(bool json, double temperature, int maxTokens) {
+    if (json) {
+      return <String, dynamic>{
+        'max_tokens': maxTokens,
+        'temperature': temperature,
+        'thinking': <String, String>{'type': 'disabled'},
+      };
+    }
+    return <String, dynamic>{
+      'max_tokens': maxTokens + margenRazonamiento,
+      'thinking': <String, String>{'type': 'enabled'},
+      'reasoning_effort': 'low',
+    };
+  }
 }
 
-/// OpenAI (GPT-4o, o1…).
+/// OpenAI (familia GPT).
 class OpenAiClient extends OpenAiCompatibleClient {
   OpenAiClient({required super.apiKey, required super.model, super.httpClient})
       : super(
@@ -93,7 +116,7 @@ class OpenAiClient extends OpenAiCompatibleClient {
         );
 }
 
-/// DeepSeek (DeepSeek-V3 `deepseek-chat` / DeepSeek-R1 `deepseek-reasoner`).
+/// DeepSeek (`deepseek-flash` / `deepseek-v4-pro`).
 class DeepSeekClient extends OpenAiCompatibleClient {
   DeepSeekClient({required super.apiKey, required super.model, super.httpClient})
       : super(

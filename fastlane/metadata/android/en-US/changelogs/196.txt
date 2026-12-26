@@ -1,0 +1,2 @@
+- Fixed: tapping a song could play the one below it when a file in the list was missing.
+- Up-to-date AI models: Gemini 3.8, GPT-6, Claude 5.6 and DeepSeek.

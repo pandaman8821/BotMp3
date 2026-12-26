@@ -1033,7 +1033,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aiHintVeryFast => '非常に高速で安価。メタデータとプレイリストには十分。';
 
   @override
-  String get aiHintO1 => '推論型：低速で高価。この場合アプリはJSONモードを省略します。';
+  String get aiHintO1 => '推論型：高性能ですが、低速で高価です。';
 
   @override
   String get aiHintGoogleFree => '高速で、Googleの無料枠が充実。';
@@ -1485,8 +1485,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get modelIdExample =>
-      '例: gemini-2.5-flash、gpt-4o-mini、deepseek-flash…';
+  String get modelIdExample => '例: gemini-3.8-flash、gpt-6-luna、deepseek-flash…';
 
   @override
   String get useModel => '使用';
@@ -1495,7 +1494,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get modelsAutoHint => '無料モデルが先頭。3日ごとに自動更新されます。';
 
   @override
-  String get aiHintGeminiNew => '最新のGemini。無料枠に含まれます。おすすめ。';
+  String get aiHintGeminiNew => '高速なGemini。無料枠に含まれます。おすすめ。';
 
   @override
   String get aiHintGeminiLite => '軽量Gemini：高速で、無料でもほぼ無制限。';

@@ -1074,8 +1074,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Molto veloce ed economico; sufficiente per metadati e playlist.';
 
   @override
-  String get aiHintO1 =>
-      'Ragionamento: più lento e caro; l\'app salta la modalità JSON.';
+  String get aiHintO1 => 'Ragionamento: più capace, ma più lento e caro.';
 
   @override
   String get aiHintGoogleFree =>
@@ -1536,7 +1535,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get modelIdExample =>
-      'Es.: gemini-2.5-flash, gpt-4o-mini, deepseek-flash…';
+      'Es.: gemini-3.8-flash, gpt-6-luna, deepseek-flash…';
 
   @override
   String get useModel => 'Usa';
@@ -1547,7 +1546,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get aiHintGeminiNew =>
-      'Gemini più recente, incluso nel piano gratuito. Consigliato.';
+      'Gemini veloce, incluso nel piano gratuito. Consigliato.';
 
   @override
   String get aiHintGeminiLite =>

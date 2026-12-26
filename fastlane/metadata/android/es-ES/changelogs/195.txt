@@ -1,0 +1,5 @@
+Modelos de IA al día:
+- Gemini 3.8, GPT-6, Claude 5.6 y DeepSeek actuales. Si usabas uno retirado, la app pasa sola al nuevo.
+- Respuestas más fiables: menos cortes o vacíos con los modelos que piensan antes de responder.
+- La etiqueta «Gratis» solo aparece en los modelos con plan gratuito.
+- La clave de Gemini ya no viaja en la dirección web.

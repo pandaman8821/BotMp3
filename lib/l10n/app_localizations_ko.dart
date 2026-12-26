@@ -1036,7 +1036,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aiHintVeryFast => '매우 빠르고 저렴. 메타데이터와 플레이리스트에 충분.';
 
   @override
-  String get aiHintO1 => '추론형: 느리고 비쌈. 이 모델들은 앱이 JSON 모드를 생략합니다.';
+  String get aiHintO1 => '추론형: 더 강력하지만 느리고 비쌈.';
 
   @override
   String get aiHintGoogleFree => '빠르고 Google 무료 할당량이 넉넉함.';
@@ -1489,7 +1489,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get modelIdExample =>
-      '예: gemini-2.5-flash, gpt-4o-mini, deepseek-flash…';
+      '예: gemini-3.8-flash, gpt-6-luna, deepseek-flash…';
 
   @override
   String get useModel => '사용';
@@ -1498,7 +1498,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modelsAutoHint => '무료 모델이 먼저 표시됩니다. 3일마다 자동 갱신됩니다.';
 
   @override
-  String get aiHintGeminiNew => '최신 Gemini, 무료 한도 포함. 추천.';
+  String get aiHintGeminiNew => '빠른 Gemini, 무료 한도 포함. 추천.';
 
   @override
   String get aiHintGeminiLite => '경량 Gemini: 매우 빠르고 무료로 거의 무제한.';

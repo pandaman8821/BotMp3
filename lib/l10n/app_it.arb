@@ -343,7 +343,7 @@
   "aiHintDsRetired": "Nome ritirato da DeepSeek: usa deepseek-flash o deepseek-v4-pro.",
   "aiHintBalanced": "Equilibrato e fluido; buon rapporto qualità/prezzo.",
   "aiHintVeryFast": "Molto veloce ed economico; sufficiente per metadati e playlist.",
-  "aiHintO1": "Ragionamento: più lento e caro; l'app salta la modalità JSON.",
+  "aiHintO1": "Ragionamento: più capace, ma più lento e caro.",
   "aiHintGoogleFree": "Veloce, con la generosa quota gratuita di Google.",
   "aiHintGeminiPro": "Più capace; consuma prima la quota gratuita.",
   "aiHintClaudeFast": "Il modello Claude più veloce ed economico.",
@@ -786,10 +786,10 @@
       }
     }
   },
-  "modelIdExample": "Es.: gemini-2.5-flash, gpt-4o-mini, deepseek-flash…",
+  "modelIdExample": "Es.: gemini-3.8-flash, gpt-6-luna, deepseek-flash…",
   "useModel": "Usa",
   "modelsAutoHint": "Prima i modelli gratuiti. Si aggiornano da soli ogni 3 giorni.",
-  "aiHintGeminiNew": "Gemini più recente, incluso nel piano gratuito. Consigliato.",
+  "aiHintGeminiNew": "Gemini veloce, incluso nel piano gratuito. Consigliato.",
   "aiHintGeminiLite": "Gemini leggero: molto veloce e quasi illimitato gratis.",
   "diagStatsLine": "Registro: {log} · Oggi: {today}",
   "@diagStatsLine": {

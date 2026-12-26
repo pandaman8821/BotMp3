@@ -23,6 +23,11 @@ class AiRequestException implements Exception {
   String toString() => message;
 }
 
+/// Los modelos actuales piensan antes de responder y ese gasto cuenta dentro
+/// del límite de tokens: sin este margen la respuesta llega cortada o vacía.
+/// Es un tope, no un gasto fijo: solo se paga lo que se usa.
+const int margenRazonamiento = 4000;
+
 /// Cliente común para todos los proveedores de IA.
 abstract class AiClient {
   AiClient({

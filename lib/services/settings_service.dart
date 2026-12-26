@@ -250,17 +250,11 @@ class SettingsService {
   Future<void> setPreferredProvider(AiProvider provider) =>
       _prefs.setString('ai_provider', provider.id);
 
-  /// Nombres de modelo retirados por los proveedores → sustituto vigente.
-  static const Map<String, String> _modelosRetirados = <String, String>{
-    'deepseek-chat': 'deepseek-flash',
-    'deepseek-reasoner': 'deepseek-v4-pro',
-  };
-
   String modelFor(AiProvider provider) {
     final String? guardado = _prefs.getString('ai_model_${provider.id}');
     if (guardado == null || guardado.trim().isEmpty) return provider.defaultModel;
     // Si el proveedor retiró ese modelo, se migra solo al equivalente actual.
-    return _modelosRetirados[guardado.trim()] ?? guardado.trim();
+    return modelosRetirados[guardado.trim()] ?? guardado.trim();
   }
 
   Future<void> setModelFor(AiProvider provider, String model) =>

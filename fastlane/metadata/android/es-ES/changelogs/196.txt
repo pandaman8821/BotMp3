@@ -1,0 +1,2 @@
+- Corregido: al tocar una canción podía sonar la de abajo si faltaba algún archivo de la lista.
+- Modelos de IA al día: Gemini 3.8, GPT-6, Claude 5.6 y DeepSeek.

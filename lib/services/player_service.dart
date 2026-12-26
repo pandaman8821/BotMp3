@@ -552,14 +552,15 @@ class PlayerService {
     // iniciar la reproduccion pasa por aqui, tambien el autoPlay y el sistema).
     _iniciarRefrescoWidget();
 
-    final List<Song> limpias = PlayInvariants.conFuenteUtilizable(songs)
-        .where((Song s) {
+    final ({List<Song> canciones, int inicio}) preparada =
+        PlayInvariants.prepararCola(songs, startIndex, (Song s) {
       try {
         return File(s.path).existsSync();
       } catch (_) {
         return false;
       }
-    }).toList();
+    });
+    final List<Song> limpias = preparada.canciones;
     if (limpias.isEmpty) {
       _queue.clear();
       queueRevision.value++;
@@ -571,7 +572,7 @@ class PlayerService {
     // El indice se fija ANTES de avisar a la interfaz: si no, durante un
     // fotograma la lista se pintaba con el indice anterior (0) y la primera
     // cancion parpadeaba en verde al pulsar aleatorio.
-    int start = startIndex.clamp(0, limpias.length - 1);
+    int start = preparada.inicio;
     // Con aleatorio se baraja LA COLA MISMA (la elegida queda primera): así el
     // motor de audio, la notificación y la pantalla de bloqueo siguen el orden
     // aleatorio. Antes el motor recibía la cola en orden de biblioteca y, al

@@ -1,0 +1,5 @@
+Up-to-date AI models:
+- Current Gemini 3.8, GPT-6, Claude 5.6 and DeepSeek. If you used a retired model, the app switches to the new one.
+- More reliable replies: fewer cut-off or empty answers from models that think first.
+- The "Free" badge only shows on models with a free tier.
+- The Gemini key no longer travels in the web address.

@@ -2051,7 +2051,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiHintO1.
   ///
   /// In en, this message translates to:
-  /// **'Reasoning: slower and pricier; the app skips JSON mode with these.'**
+  /// **'Reasoning: more capable, but slower and pricier.'**
   String get aiHintO1;
 
   /// No description provided for @aiHintGoogleFree.
@@ -2754,7 +2754,7 @@ abstract class AppLocalizations {
   /// No description provided for @modelIdExample.
   ///
   /// In en, this message translates to:
-  /// **'E.g.: gemini-2.5-flash, gpt-4o-mini, deepseek-flash…'**
+  /// **'E.g.: gemini-3.8-flash, gpt-6-luna, deepseek-flash…'**
   String get modelIdExample;
 
   /// No description provided for @useModel.
@@ -2772,7 +2772,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiHintGeminiNew.
   ///
   /// In en, this message translates to:
-  /// **'Newest Gemini, free tier included. Recommended.'**
+  /// **'Fast Gemini, free tier included. Recommended.'**
   String get aiHintGeminiNew;
 
   /// No description provided for @aiHintGeminiLite.

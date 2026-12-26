@@ -1031,7 +1031,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiHintVeryFast => '非常快且便宜；处理元数据和歌单足够。';
 
   @override
-  String get aiHintO1 => '推理型：更慢更贵；这些模型下应用会跳过 JSON 模式。';
+  String get aiHintO1 => '推理型：能力更强，但更慢更贵。';
 
   @override
   String get aiHintGoogleFree => '速度快，且 Google 免费额度慷慨。';
@@ -1482,8 +1482,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get modelIdExample =>
-      '例如：gemini-2.5-flash、gpt-4o-mini、deepseek-flash…';
+  String get modelIdExample => '例如：gemini-3.8-flash、gpt-6-luna、deepseek-flash…';
 
   @override
   String get useModel => '使用';
@@ -1492,7 +1491,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modelsAutoHint => '免费模型优先，每 3 天自动更新。';
 
   @override
-  String get aiHintGeminiNew => '最新的 Gemini，包含在免费额度中。推荐。';
+  String get aiHintGeminiNew => '快速的 Gemini，包含在免费额度中。推荐。';
 
   @override
   String get aiHintGeminiLite => '轻量版 Gemini：非常快，免费额度几乎不限。';
@@ -3385,7 +3384,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get aiHintVeryFast => '非常快且便宜；处理元数据和歌单足够。';
 
   @override
-  String get aiHintO1 => '推理型：更慢更贵；这些模型下应用会跳过 JSON 模式。';
+  String get aiHintO1 => '推理型：能力更强，但更慢更贵。';
 
   @override
   String get aiHintGoogleFree => '速度快，且 Google 免费额度慷慨。';
@@ -3836,8 +3835,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   }
 
   @override
-  String get modelIdExample =>
-      '例如：gemini-2.5-flash、gpt-4o-mini、deepseek-flash…';
+  String get modelIdExample => '例如：gemini-3.8-flash、gpt-6-luna、deepseek-flash…';
 
   @override
   String get useModel => '使用';
@@ -3846,7 +3844,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get modelsAutoHint => '免费模型优先，每 3 天自动更新。';
 
   @override
-  String get aiHintGeminiNew => '最新的 Gemini，包含在免费额度中。推荐。';
+  String get aiHintGeminiNew => '快速的 Gemini，包含在免费额度中。推荐。';
 
   @override
   String get aiHintGeminiLite => '轻量版 Gemini：非常快，免费额度几乎不限。';

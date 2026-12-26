@@ -1079,7 +1079,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aiHintO1 =>
-      'Schlussfolgern: langsamer und teurer; die App überspringt dabei JSON.';
+      'Schlussfolgern: leistungsfähiger, aber langsamer und teurer.';
 
   @override
   String get aiHintGoogleFree =>
@@ -1539,7 +1539,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get modelIdExample =>
-      'Z. B.: gemini-2.5-flash, gpt-4o-mini, deepseek-flash…';
+      'Z. B.: gemini-3.8-flash, gpt-6-luna, deepseek-flash…';
 
   @override
   String get useModel => 'Verwenden';
@@ -1550,7 +1550,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aiHintGeminiNew =>
-      'Neuestes Gemini, im kostenlosen Kontingent enthalten. Empfohlen.';
+      'Schnelles Gemini, im kostenlosen Kontingent enthalten. Empfohlen.';
 
   @override
   String get aiHintGeminiLite =>

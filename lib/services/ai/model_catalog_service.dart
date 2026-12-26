@@ -46,7 +46,17 @@ class ModelCatalogService {
     'dall',
     'sora',
     'learnlm',
+    'live',
+    'robotics',
+    'computer-use',
   ];
+
+  /// De OpenAI solo sirven los GPT y la serie «o» que hablan por Chat
+  /// Completions: fuera los «pro», «codex» y parecidos, y las copias con fecha
+  /// (gpt-x-2026-01-31), que repiten el mismo modelo.
+  static final RegExp _openAiChat = RegExp(r'^(gpt-\d|o\d)');
+  static final RegExp _openAiFuera =
+      RegExp(r'-pro|codex|search|instruct|deep-research|-\d{4}-\d{2}-\d{2}$|-\d{4}$');
 
   /// Carga el catálogo guardado en memoria (sin red).
   Future<void> cargar() async {
@@ -60,7 +70,13 @@ class ModelCatalogService {
             .map((dynamic e) => e.toString())
             .where((String v) => v.isNotEmpty)
             .toList();
-        if (valores.isNotEmpty) AudioFormats.cacheModelos[id] = valores;
+        // Se vuelve a limpiar: lo guardado por una versión anterior puede
+        // traer modelos ya retirados.
+        for (final AiProvider p in AiProvider.values) {
+          if (p.id != id) continue;
+          final List<String> vigentes = ordenar(p, limpiar(p, valores));
+          if (vigentes.isNotEmpty) AudioFormats.cacheModelos[id] = vigentes;
+        }
       });
     } catch (error) {
       debugPrint('Catalogo de modelos: no se pudo leer el cache ($error)');
@@ -86,7 +102,7 @@ class ModelCatalogService {
     try {
       final List<String> crudos = await _descargar(provider, apiKey, http_);
       if (crudos.isEmpty) return 0;
-      final List<String> limpios = _limpiar(crudos);
+      final List<String> limpios = limpiar(provider, crudos);
       final List<String> ordenados = ordenar(provider, limpios);
       if (ordenados.isEmpty) return 0;
       AudioFormats.cacheModelos[provider.id] = ordenados;
@@ -128,9 +144,11 @@ class ModelCatalogService {
       case AiProvider.gemini:
         final Uri uri = Uri.parse(
           'https://generativelanguage.googleapis.com/v1beta/models'
-          '?key=$key&pageSize=200',
+          '?pageSize=200',
         );
-        final http.Response r = await cliente.get(uri).timeout(espera);
+        final http.Response r = await cliente
+            .get(uri, headers: <String, String>{'x-goog-api-key': key})
+            .timeout(espera);
         if (r.statusCode != 200) return const <String>[];
         final Map<String, dynamic> json = jsonDecode(r.body) as Map<String, dynamic>;
         final List<dynamic> lista = (json['models'] as List<dynamic>?) ?? const <dynamic>[];
@@ -190,7 +208,8 @@ class ModelCatalogService {
 
   // -------------------------------------------------------------- limpieza
 
-  List<String> _limpiar(List<String> crudos) {
+  /// Quita lo que no sirve para conversar, lo retirado y lo repetido.
+  List<String> limpiar(AiProvider provider, List<String> crudos) {
     final Set<String> vistos = <String>{};
     final List<String> salida = <String>[];
     for (String crudo in crudos) {
@@ -199,17 +218,30 @@ class ModelCatalogService {
       if (valor.isEmpty) continue;
       final String minus = valor.toLowerCase();
       if (_excluidos.any(minus.contains)) continue;
+      if (modelosRetirados.containsKey(minus)) continue;
+      if (provider == AiProvider.openai &&
+          (!_openAiChat.hasMatch(minus) || _openAiFuera.hasMatch(minus))) {
+        continue;
+      }
       if (!vistos.add(minus)) continue;
       salida.add(valor);
     }
     return salida;
   }
 
-  /// Ordena dejando **primero los gratuitos** y, dentro de cada grupo, los
-  /// nombres más nuevos primero (gemini-2.5 antes que gemini-2.0).
+  /// Ordena dejando primero los recomendados, después **los gratuitos** y,
+  /// dentro de cada grupo, los nombres más nuevos primero.
   List<String> ordenar(AiProvider provider, List<String> modelos) {
     final List<String> copia = List<String>.from(modelos);
+    final List<String> fijos = provider.recomendados;
+    int puesto(String m) {
+      final int i = fijos.indexOf(m);
+      return i < 0 ? fijos.length : i;
+    }
+
     copia.sort((String a, String b) {
+      final int porPuesto = puesto(a).compareTo(puesto(b));
+      if (porPuesto != 0) return porPuesto;
       final int gratisA = esModeloGratis(provider, a) ? 0 : 1;
       final int gratisB = esModeloGratis(provider, b) ? 0 : 1;
       if (gratisA != gratisB) return gratisA.compareTo(gratisB);

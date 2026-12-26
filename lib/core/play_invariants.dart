@@ -9,11 +9,27 @@ import '../models/song.dart';
 class PlayInvariants {
   const PlayInvariants._();
 
-  /// Canciones reproducibles de verdad (con ruta). La cola SIEMPRE se monta con
-  /// esto: si se filtra más tarde, los índices de la cola y los de las fuentes
-  /// del reproductor dejan de coincidir y se marca/controla la canción errónea.
-  static List<Song> conFuenteUtilizable(List<Song> songs) =>
-      songs.where((Song s) => s.path.trim().isNotEmpty).toList();
+  /// Quita las canciones que no se pueden reproducir (la cola SIEMPRE se monta
+  /// con esto, para que coincida con la del motor de audio) y devuelve también el
+  /// índice de la elegida DENTRO de la lista ya limpia.
+  ///
+  /// Antes se usaba el índice de la lista original: con un solo archivo borrado
+  /// más arriba, al tocar una canción sonaba la de abajo. Si la elegida es
+  /// justo la que falta, queda señalada la siguiente que sí existe.
+  static ({List<Song> canciones, int inicio}) prepararCola(
+    List<Song> songs,
+    int elegida,
+    bool Function(Song) existe,
+  ) {
+    final List<Song> canciones = <Song>[];
+    int inicio = 0;
+    for (int i = 0; i < songs.length; i++) {
+      if (songs[i].path.trim().isEmpty || !existe(songs[i])) continue;
+      if (i < elegida) inicio++;
+      canciones.add(songs[i]);
+    }
+    return (canciones: canciones, inicio: indiceValido(inicio, canciones.length));
+  }
 
   /// Índice válido para una posición pedida dentro de [total] canciones.
   static int indiceValido(int pedido, int total) {

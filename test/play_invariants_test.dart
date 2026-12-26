@@ -1,7 +1,42 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:botmp3/core/play_invariants.dart';
+import 'package:botmp3/models/song.dart';
 
 void main() {
+  group('prepararCola (sonaba la cancion de abajo)', () {
+    Song cancion(String id, {String? ruta}) =>
+        Song(
+          id: id,
+          path: ruta ?? '/$id.mp3',
+          title: id,
+          artist: 'x',
+          album: '',
+          year: 0,
+          genre: '',
+          durationMs: 0,
+        );
+    final List<Song> lista = <Song>[
+      cancion('a'), cancion('b'), cancion('sinruta', ruta: ''), cancion('c'), cancion('d'),
+    ];
+    String elegida(int i, Set<String> borradas) {
+      final r = PlayInvariants.prepararCola(lista, i, (Song s) => !borradas.contains(s.id));
+      return r.canciones[r.inicio].id;
+    }
+
+    test('con archivos borrados mas arriba suena la tocada', () {
+      expect(elegida(3, <String>{'a'}), 'c');
+      expect(elegida(4, <String>{'a', 'b'}), 'd');
+      expect(elegida(0, <String>{'c'}), 'a');
+      expect(elegida(1, <String>{}), 'b');
+    });
+
+    test('si falta la tocada, la siguiente que exista; y nunca se sale', () {
+      expect(elegida(1, <String>{'b'}), 'c');
+      expect(elegida(4, <String>{'d'}), 'c');
+      expect(PlayInvariants.prepararCola(lista, 2, (_) => false).inicio, -1);
+    });
+  });
+
   group('indiceValido', () {
     test('recorta al rango de la lista', () {
       expect(PlayInvariants.indiceValido(5, 10), 5);
