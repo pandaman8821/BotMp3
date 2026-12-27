@@ -171,6 +171,19 @@ class SettingsService {
     await _prefs.setStringList('caratulas_sin_imagen', ids.toList());
   }
 
+  /// Archivos de carátula que ya se miraron por si eran el logo de una web, y
+  /// los que lo son. Va por archivo y no por canción: si el usuario pone otra
+  /// carátula, el archivo cambia y la suya nunca se toma por logo.
+  Set<String> get caratulasRevisadas =>
+      (_prefs.getStringList('caratulas_revisadas') ?? const <String>[]).toSet();
+  Set<String> get caratulasLogo =>
+      (_prefs.getStringList('caratulas_logo') ?? const <String>[]).toSet();
+
+  Future<void> setCaratulasRevisadas(Set<String> revisadas, Set<String> logos) async {
+    await _prefs.setStringList('caratulas_logo', logos.toList());
+    await _prefs.setStringList('caratulas_revisadas', revisadas.toList());
+  }
+
   /// Canciones que ya sonaron en la pasada actual del aleatorio (sobrevive al
   /// cierre de la app).
   List<String> get aleatorioSonadas =>

@@ -34,6 +34,13 @@ void main() {
         'Lapiz Conciente', 'EL SISTEMA'), <String>['EL SISTEMA']);
   });
 
+  test('si el artista es la web de la descarga, se saca del título', () {
+    expect(CoverFinder.datosDeBusqueda('Big O - Que Lindo Es', 'www.buscandosonido.com'),
+        (titulo: 'Que Lindo Es', artista: 'Big O'));
+    expect(CoverFinder.datosDeBusqueda('11.On Fire', 'Www.FlowHoT.NeT').artista, '');
+    expect(CoverFinder.datosDeBusqueda('Animal', 'Big O'), (titulo: 'Animal', artista: 'Big O'));
+  });
+
   test('tituloBase quita lo que no es el nombre', () {
     expect(CoverFinder.tituloBase('03.Big O - Cotorra Por H', 'Big O'), 'Cotorra Por H');
     expect(CoverFinder.tituloBase('Sobresaliendo (NUEVO 2026)', 'Alex B'), 'Sobresaliendo');

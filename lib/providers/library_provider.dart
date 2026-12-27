@@ -17,6 +17,7 @@ import '../services/settings_service.dart';
 import '../services/storage_service.dart';
 import '../services/media_scanner.dart';
 import '../services/cover_finder.dart';
+import '../services/logos_web.dart';
 
 /// Estado de la biblioteca: canciones, listas, filtros y búsqueda global.
 class LibraryProvider extends ChangeNotifier {
@@ -338,7 +339,8 @@ class LibraryProvider extends ChangeNotifier {
 
   /// Busca sola las carátulas que faltan: primero en el propio teléfono y, si
   /// está activado, en internet (iTunes/Deezer) exigiendo título y artista.
-  /// En internet va de a [maximo] por vez. Devuelve cuántas puso.
+  /// Las que son el logo de una web de descargas se cambian solo si aparece la
+  /// de verdad. En internet va de a [maximo] por vez. Devuelve cuántas puso.
   Future<int> buscarCaratulasFaltantes({int maximo = 120}) async {
     if (_buscandoCaratulas) return 0;
     _buscandoCaratulas = true;
@@ -397,14 +399,39 @@ class LibraryProvider extends ChangeNotifier {
     return puestas;
   }
 
+  static String _archivoDe(String ruta) => ruta.split(RegExp(r'[\\/]')).last;
+
+  /// Canciones cuya carátula es el logo de una web. Cada archivo se mira una
+  /// sola vez.
+  Future<Set<String>> _archivosConLogo(SettingsService ajustes) async {
+    final Set<String> enUso = <String>{
+      for (final Song s in _service.songs)
+        if ((s.coverPath ?? '').isNotEmpty) s.coverPath!,
+    };
+    final Set<String> nombres = enUso.map(_archivoDe).toSet();
+    // Se olvidan los archivos que ya no usa nadie.
+    final Set<String> revisadas = ajustes.caratulasRevisadas.intersection(nombres);
+    final Set<String> logos = ajustes.caratulasLogo.intersection(nombres);
+    final List<String> nuevas = enUso
+        .where((String r) => !revisadas.contains(_archivoDe(r)))
+        .toList(growable: false);
+    if (nuevas.isEmpty) return logos;
+    logos.addAll((await LogosWeb.buscarEn(nuevas)).map(_archivoDe));
+    await ajustes.setCaratulasRevisadas(revisadas..addAll(nuevas.map(_archivoDe)), logos);
+    return logos;
+  }
+
   Future<int> _caratulasDeInternet(SettingsService ajustes, int maximo) async {
     final Set<String> sinExito = ajustes.caratulasSinExito;
+    final Set<String> logos = await _archivosConLogo(ajustes);
+    bool mejorable(Song s) =>
+        _necesitaCaratula(s) || logos.contains(_archivoDe(s.coverPath ?? ''));
     final List<Song> faltan = _service.songs
         .where((Song s) =>
             !sinExito.contains(s.id) &&
             !s.artistaDesconocido &&
             !pareceAudioDeApp(s) &&
-            _necesitaCaratula(s))
+            mejorable(s))
         .toList()
       // Primero las recién añadidas, que son las que se ven arriba.
       ..sort((Song a, Song b) => b.addedAt.compareTo(a.addedAt));
@@ -412,11 +439,16 @@ class LibraryProvider extends ChangeNotifier {
     int puestas = 0;
     int sinRespuesta = 0;
     for (final Song song in faltan.take(maximo)) {
+      final ({String titulo, String artista}) datos =
+          CoverFinder.datosDeBusqueda(song.title, song.artist);
+      if (datos.artista.isEmpty) continue;
       final ({Uint8List? bytes, String fuente, bool respondio}) r =
-          await CoverFinder.buscar(song.title, song.artist, estricto: true);
+          await CoverFinder.buscar(datos.titulo, datos.artista, estricto: true);
       if (r.bytes != null) {
         sinRespuesta = 0;
-        if (_sigueFaltando(song.id)) {
+        // El usuario puede haber puesto la suya mientras se buscaba.
+        final Song? ahora = _service.songById(song.id);
+        if (ahora != null && mejorable(ahora)) {
           final String ruta = await StorageService.instance.saveCoverBytes(song.id, r.bytes!);
           await _service.setCoversBulk(<String, String?>{song.id: ruta});
           notifyListeners();

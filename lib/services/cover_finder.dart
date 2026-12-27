@@ -58,6 +58,20 @@ class CoverFinder {
     return (bytes: null, fuente: '', respondio: respondio);
   }
 
+  static final RegExp _web =
+      RegExp(r'^\W*(https?:|www\.)|\.(com|net|org|info|ru)\W*$', caseSensitive: false);
+
+  /// Título y artista con los que buscar. Si el «artista» es la web de la
+  /// descarga, se saca del título («Big O - Que Lindo Es»); si ahí tampoco
+  /// está, queda vacío.
+  static ({String titulo, String artista}) datosDeBusqueda(String title, String artist) {
+    if (!_web.hasMatch(artist.trim())) return (titulo: title, artista: artist);
+    final String t = title.trim().replaceFirst(RegExp(r'^\d{1,3}\s*[.\-_)]\s*'), '');
+    final int guion = t.indexOf(' - ');
+    if (guion <= 0) return (titulo: t, artista: '');
+    return (titulo: t.substring(guion + 3).trim(), artista: t.substring(0, guion).trim());
+  }
+
   /// Candidatas que valen para la canción, las mejores primero.
   @visibleForTesting
   static List<CaratulaCandidata> ordenar(

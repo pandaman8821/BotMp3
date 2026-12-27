@@ -1,0 +1,2 @@
+- Los logos de webs de descargas que venían como carátula se cambian por la de la canción, si aparece en internet.
+- Si el artista era el nombre de una web, la carátula se busca con el que trae el título.

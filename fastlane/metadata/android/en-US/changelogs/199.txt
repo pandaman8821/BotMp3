@@ -1,0 +1,2 @@
+- Download-site logos embedded as covers are replaced with the song cover when it is found online.
+- If the artist was a website name, the cover is searched using the artist in the title.
