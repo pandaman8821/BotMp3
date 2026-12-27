@@ -170,10 +170,10 @@ class LibraryService {
   }
 
   /// Aplica varias carátulas de golpe (una sola escritura en disco).
-  Future<void> setCoversBulk(Map<String, String> coversBySongId) async {
+  Future<void> setCoversBulk(Map<String, String?> coversBySongId) async {
     if (coversBySongId.isEmpty) return;
     bool changed = false;
-    for (final MapEntry<String, String> entry in coversBySongId.entries) {
+    for (final MapEntry<String, String?> entry in coversBySongId.entries) {
       final int index = _songs.indexWhere((Song song) => song.id == entry.key);
       if (index < 0) continue;
       _songs[index] = _songs[index].copyWith(coverPath: entry.value);

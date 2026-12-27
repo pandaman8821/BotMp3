@@ -157,10 +157,18 @@ class SettingsService {
   /// Ids de canciones cuya carátula ya se buscó en internet sin éxito (para
   /// no repetir la búsqueda en cada arranque).
   Set<String> get caratulasSinExito =>
-      (_prefs.getStringList('caratulas_sin_exito') ?? const <String>[]).toSet();
+      (_prefs.getStringList('caratulas_sin_exito_2') ?? const <String>[]).toSet();
 
   Future<void> setCaratulasSinExito(Set<String> ids) async {
-    await _prefs.setStringList('caratulas_sin_exito', ids.toList());
+    await _prefs.setStringList('caratulas_sin_exito_2', ids.toList());
+  }
+
+  /// Ids de canciones que ya se miraron en el teléfono y no traen imagen.
+  Set<String> get caratulasSinImagen =>
+      (_prefs.getStringList('caratulas_sin_imagen') ?? const <String>[]).toSet();
+
+  Future<void> setCaratulasSinImagen(Set<String> ids) async {
+    await _prefs.setStringList('caratulas_sin_imagen', ids.toList());
   }
 
   /// Canciones que ya sonaron en la pasada actual del aleatorio (sobrevive al

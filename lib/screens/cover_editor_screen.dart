@@ -69,11 +69,9 @@ class _CoverEditorScreenState extends State<CoverEditorScreen> {
     }
 
     if (bytes == null && song != null) {
-        String fuente = '';
-        final Uint8List? online = await CoverFinder.search(
+        final (bytes: Uint8List? online, :String fuente, respondio: _) = await CoverFinder.buscar(
           song.title,
           song.artistaDesconocido ? '' : song.artist,
-          onSource: (String s) => fuente = s,
         );
         if (online != null) {
           bytes = online;

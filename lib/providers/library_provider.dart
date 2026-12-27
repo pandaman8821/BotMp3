@@ -296,10 +296,7 @@ class LibraryProvider extends ChangeNotifier {
           ? UiStrings.loc.scanUpToDate(found.length)
           : UiStrings.loc.newSongsOf(added.length, found.length);
       if (added.isNotEmpty) {
-        final Map<String, ScannedTrack> byId = <String, ScannedTrack>{
-          for (final ScannedTrack track in tracks) track.songId: track,
-        };
-        unawaited(_fetchAlbumArt(added, byId));
+        unawaited(buscarCaratulasFaltantes());
       }
       return added.length;
     } catch (error) {
@@ -312,92 +309,130 @@ class LibraryProvider extends ChangeNotifier {
     }
   }
 
-  /// Descarga en segundo plano las carátulas de los álbumes importados.
-  Future<void> _fetchAlbumArt(List<Song> songs, Map<String, ScannedTrack> tracks) async {
-    final Map<String, String> covers = <String, String>{};
-    int processed = 0;
-    for (final Song song in songs) {
-      final ScannedTrack? track = tracks[song.id];
-      if (track == null || track.albumId <= 0) continue;
-      final String? path = await MediaScanner.albumArtPath(track.albumId);
-      if (path != null) covers[song.id] = path;
-      processed++;
-      if (covers.length >= 20) {
-        await _service.setCoversBulk(covers);
-        covers.clear();
-        notifyListeners();
-      }
-    }
-    if (covers.isNotEmpty) await _service.setCoversBulk(covers);
-    if (processed > 0) _scanMessage = UiStrings.loc.scanCovers(processed);
-    notifyListeners();
-  }
-
   bool _buscandoCaratulas = false;
 
-  /// Busca sola las carátulas que faltan: primero la del álbum en el teléfono
-  /// y, si no hay y está activado, en internet (iTunes/Deezer) exigiendo que
-  /// coincida el artista. Va de a pocas por vez y recuerda las que no se
-  /// encontraron para no repetir la búsqueda en cada arranque.
-  Future<int> buscarCaratulasFaltantes({int maximo = 40}) async {
+  /// La carátula falta, o es de las antiguas: imagen del álbum guardada en la
+  /// caché, que Android puede vaciar y que se repetía en toda una carpeta.
+  static bool _necesitaCaratula(Song s) {
+    final String? c = s.coverPath;
+    return c == null || c.isEmpty || esCaratulaAntigua(c) || !File(c).existsSync();
+  }
+
+  /// Además de las de la caché, las que guardó la 1.9.141 de prueba (se
+  /// reconocen por la hora del nombre): aún podían ser una foto de la carpeta.
+  @visibleForTesting
+  static bool esCaratulaAntigua(String ruta) {
+    if (ruta.contains('/cache/albumart/')) return true;
+    final String? hora = RegExp(r'cover_.*_(\d{13})\.jpg$').firstMatch(ruta)?.group(1);
+    if (hora == null) return false;
+    final int ms = int.parse(hora);
+    return ms >= 1798340400000 && ms < 1798343057421;
+  }
+
+  /// ¿Sigue haciendo falta? El usuario puede haber puesto la suya mientras se
+  /// buscaba: esa nunca se pisa.
+  bool _sigueFaltando(String id) {
+    final Song? s = _service.songById(id);
+    return s != null && _necesitaCaratula(s);
+  }
+
+  /// Busca sola las carátulas que faltan: primero en el propio teléfono y, si
+  /// está activado, en internet (iTunes/Deezer) exigiendo título y artista.
+  /// En internet va de a [maximo] por vez. Devuelve cuántas puso.
+  Future<int> buscarCaratulasFaltantes({int maximo = 120}) async {
     if (_buscandoCaratulas) return 0;
     _buscandoCaratulas = true;
     int puestas = 0;
     try {
       final SettingsService ajustes = await SettingsService.instance();
-      if (!ajustes.autoCovers) return 0;
-      final Set<String> sinExito = ajustes.caratulasSinExito;
-      final List<Song> faltan = _service.songs.where((Song s) {
-        if (sinExito.contains(s.id) || s.artistaDesconocido) return false;
-        if (pareceAudioDeApp(s)) return false;
-        final String? c = s.coverPath;
-        return c == null || c.isEmpty || !File(c).existsSync();
-      }).take(maximo).toList(growable: false);
-      if (faltan.isEmpty) return 0;
-
-      final Map<String, String> nuevas = <String, String>{};
-      // Las que fallan solo se recuerdan si alguna búsqueda funcionó: si todas
-      // fallan lo más probable es que no haya internet y se reintenta luego.
-      final List<String> fallidas = <String>[];
-      for (final Song song in faltan) {
-        String? ruta = await MediaScanner.albumArtForTrack(song.id);
-        if (ruta == null || !File(ruta).existsSync()) {
-          ruta = null;
-          final Uint8List? bytes = await CoverFinder.search(
-            song.title,
-            song.artist,
-            exigirArtista: true,
-          );
-          if (bytes != null) {
-            ruta = await StorageService.instance.saveCoverBytes(song.id, bytes);
-          }
-          // Pausa corta entre búsquedas para no saturar los servicios.
-          await Future<void>.delayed(const Duration(milliseconds: 800));
-        }
-        if (ruta != null) {
-          nuevas[song.id] = ruta;
-          puestas++;
-        } else {
-          fallidas.add(song.id);
-        }
-        if (nuevas.length >= 10) {
-          await _service.setCoversBulk(nuevas);
-          nuevas.clear();
-          notifyListeners();
-        }
-      }
-      if (nuevas.isNotEmpty) {
-        await _service.setCoversBulk(nuevas);
-        notifyListeners();
-      }
-      if (puestas > 0) {
-        sinExito.addAll(fallidas);
-        await ajustes.setCaratulasSinExito(sinExito);
-      }
+      puestas = await _caratulasDelTelefono(ajustes);
+      if (puestas > 0) _scanMessage = UiStrings.loc.scanCovers(puestas);
+      if (ajustes.autoCovers) puestas += await _caratulasDeInternet(ajustes, maximo);
     } catch (error) {
       debugPrint('No se pudieron buscar carátulas: $error');
     } finally {
       _buscandoCaratulas = false;
+    }
+    return puestas;
+  }
+
+  Future<int> _caratulasDelTelefono(SettingsService ajustes) async {
+    final Set<String> sinImagen = ajustes.caratulasSinImagen;
+    final List<Song> faltan = _service.songs
+        .where((Song s) =>
+            _necesitaCaratula(s) &&
+            (!sinImagen.contains(s.id) || (s.coverPath ?? '').isNotEmpty))
+        .toList(growable: false);
+    if (faltan.isEmpty) return 0;
+
+    int puestas = 0;
+    final Map<String, String?> cambios = <String, String?>{};
+    Future<void> aplicar() async {
+      if (cambios.isEmpty) return;
+      await _service.setCoversBulk(cambios);
+      cambios.clear();
+      notifyListeners();
+    }
+
+    for (final Song song in faltan) {
+      final Uint8List? bytes;
+      try {
+        bytes = await MediaScanner.trackArt(song);
+      } catch (_) {
+        continue; // No se pudo leer: se reintenta en otra ocasión.
+      }
+      if (!_sigueFaltando(song.id)) continue;
+      if (bytes != null) {
+        cambios[song.id] = await StorageService.instance.saveCoverBytes(song.id, bytes);
+        puestas++;
+      } else {
+        sinImagen.add(song.id);
+        // La que tenía era de la carpeta, no suya: se quita.
+        if ((song.coverPath ?? '').isNotEmpty) cambios[song.id] = null;
+      }
+      if (cambios.length >= 25) await aplicar();
+    }
+    await aplicar();
+    await ajustes.setCaratulasSinImagen(sinImagen);
+    return puestas;
+  }
+
+  Future<int> _caratulasDeInternet(SettingsService ajustes, int maximo) async {
+    final Set<String> sinExito = ajustes.caratulasSinExito;
+    final List<Song> faltan = _service.songs
+        .where((Song s) =>
+            !sinExito.contains(s.id) &&
+            !s.artistaDesconocido &&
+            !pareceAudioDeApp(s) &&
+            _necesitaCaratula(s))
+        .toList()
+      // Primero las recién añadidas, que son las que se ven arriba.
+      ..sort((Song a, Song b) => b.addedAt.compareTo(a.addedAt));
+
+    int puestas = 0;
+    int sinRespuesta = 0;
+    for (final Song song in faltan.take(maximo)) {
+      final ({Uint8List? bytes, String fuente, bool respondio}) r =
+          await CoverFinder.buscar(song.title, song.artist, estricto: true);
+      if (r.bytes != null) {
+        sinRespuesta = 0;
+        if (_sigueFaltando(song.id)) {
+          final String ruta = await StorageService.instance.saveCoverBytes(song.id, r.bytes!);
+          await _service.setCoversBulk(<String, String?>{song.id: ruta});
+          notifyListeners();
+          puestas++;
+        }
+      } else if (r.respondio) {
+        // Se recuerda siempre: antes, si no aparecía ninguna de la tanda, se
+        // repetían las mismas 40 en cada arranque y nunca se llegaba al resto.
+        sinRespuesta = 0;
+        sinExito.add(song.id);
+        await ajustes.setCaratulasSinExito(sinExito);
+      } else if (++sinRespuesta >= 3) {
+        break; // Sin internet o límite de peticiones: se sigue otro día.
+      }
+      // iTunes admite unas 20 búsquedas por minuto.
+      await Future<void>.delayed(const Duration(seconds: 3));
     }
     return puestas;
   }

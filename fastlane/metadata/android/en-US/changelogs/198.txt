@@ -1,0 +1,3 @@
+- Covers fixed: each song uses the image in its own file, no longer one for the whole folder.
+- Online covers are only accepted when title and artist match.
+- The whole library is searched, and covers survive clearing the cache.

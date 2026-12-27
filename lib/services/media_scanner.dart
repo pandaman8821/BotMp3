@@ -132,32 +132,16 @@ class MediaScanner {
     }
   }
 
-  /// Extrae la carátula del álbum a un archivo local y devuelve su ruta.
-  static Future<String?> albumArtPath(int albumId) async {
-    if (albumId <= 0) return null;
-    try {
-      return await _channel.invokeMethod<String>('albumArt', <String, dynamic>{'albumId': albumId});
-    } catch (error) {
-      debugPrint('No se pudo extraer la carátula del álbum $albumId: $error');
-      return null;
-    }
-  }
-
-  /// Carátula del álbum de una pista concreta (id de MediaStore).
-  /// Se usa en el editor para "usar la carátula original del álbum".
-  static Future<String?> albumArtForTrack(String songId) async {
-    final RegExpMatch? match = RegExp(r'^ms_(\d+)$').firstMatch(songId);
-    if (match == null) return null;
-    final int trackId = int.tryParse(match.group(1)!) ?? -1;
-    if (trackId <= 0) return null;
-    try {
-      return await _channel.invokeMethod<String>(
-        'albumArtForTrack',
-        <String, dynamic>{'trackId': trackId},
-      );
-    } catch (error) {
-      debugPrint('No se pudo extraer la carátula de la pista $trackId: $error');
-      return null;
-    }
+  /// Carátula de una canción sacada del teléfono (JPG): la que trae el archivo
+  /// o, si no, la de otra canción de su mismo álbum. Null si no tiene ninguna.
+  ///
+  /// Lanza una excepción si el archivo no se pudo leer: no es lo mismo que «no
+  /// tiene», y quien llama no debe darla por buscada.
+  static Future<Uint8List?> trackArt(Song song) {
+    final RegExpMatch? match = RegExp(r'^ms_(\d+)$').firstMatch(song.id);
+    return _channel.invokeMethod<Uint8List>('trackArt', <String, dynamic>{
+      'trackId': match == null ? -1 : int.tryParse(match.group(1)!) ?? -1,
+      'path': song.path,
+    });
   }
 }

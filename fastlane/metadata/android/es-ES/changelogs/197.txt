@@ -1,0 +1,3 @@
+- Carátulas corregidas: cada canción usa la imagen de su propio archivo, ya no la de toda la carpeta.
+- En internet solo se acepta la carátula si coinciden título y artista.
+- Se buscan las de toda la biblioteca y ya no se pierden al vaciar la caché.

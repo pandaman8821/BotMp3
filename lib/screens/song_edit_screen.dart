@@ -1,4 +1,5 @@
 import '../l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -9,6 +10,7 @@ import '../providers/library_provider.dart';
 import '../providers/ai_provider.dart';
 import '../services/media_scanner.dart';
 import '../services/metadata_service.dart';
+import '../services/storage_service.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/dialogs.dart';
 import 'cover_editor_screen.dart';
@@ -341,15 +343,19 @@ class _SongEditScreenState extends State<SongEditScreen> {
   /// Aplica como carátula la imagen original del álbum del dispositivo.
   Future<void> _usarCaratulaDelAlbum(Song song) async {
     final LibraryProvider library = context.read<LibraryProvider>();
-    final String? path = await MediaScanner.albumArtForTrack(song.id);
+    Uint8List? bytes;
+    try {
+      bytes = await MediaScanner.trackArt(song);
+    } catch (_) {}
     if (!mounted) return;
-    if (path == null) {
+    if (bytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context).noCoverOnDevice)),
       );
       return;
     }
-    await library.setCover(song.id, path);
+    await library.setCover(
+        song.id, await StorageService.instance.saveCoverBytes(song.id, bytes));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(AppLocalizations.of(context).albumCoverApplied)),

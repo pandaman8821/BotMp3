@@ -8,14 +8,16 @@ import android.os.Build
 import android.os.PowerManager
 import android.content.ContentUris
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
-import android.util.Size
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileOutputStream
+import java.util.concurrent.Executors
 
 /**
  * Actividad principal de BotMp3.
@@ -26,11 +28,12 @@ import java.io.FileOutputStream
  * tenga que elegir archivos a mano:
  *
  *  - `queryAudio`  -> lista de pistas (título, artista, álbum, año, duración, ruta/URI)
- *  - `albumArt`    -> extrae la carátula del álbum a un JPG en la caché y devuelve la ruta
+ *  - `trackArt`    -> carátula de una pista (la del archivo o la de su álbum) como JPG
  */
 class MainActivity : AudioServiceActivity() {
 
     private val channelName = "botmp3/media"
+    private val coverExecutor = Executors.newSingleThreadExecutor()
     private val notificationChannelName = "botmp3/notifications"
     private val appInfoChannelName = "botmp3/appinfo"
     private val devicesChannelName = "botmp3/devices"
@@ -49,18 +52,17 @@ class MainActivity : AudioServiceActivity() {
                         .onSuccess { result.success(it) }
                         .onFailure { result.error("query_failed", it.message, null) }
 
-                    "albumArt" -> {
-                        val albumId = (call.argument<Number>("albumId") ?: -1).toLong()
-                        runCatching { albumArt(albumId) }
-                            .onSuccess { result.success(it) }
-                            .onFailure { result.error("art_failed", it.message, null) }
-                    }
-
-                    "albumArtForTrack" -> {
+                    // En otro hilo: abrir cientos de archivos congelaría la pantalla.
+                    "trackArt" -> {
                         val trackId = (call.argument<Number>("trackId") ?: -1).toLong()
-                        runCatching { albumArtForTrack(trackId) }
-                            .onSuccess { result.success(it) }
-                            .onFailure { result.error("art_failed", it.message, null) }
+                        val path = call.argument<String>("path")
+                        coverExecutor.execute {
+                            val art = runCatching { trackArt(trackId, path) }
+                            runOnUiThread {
+                                art.onSuccess { result.success(it) }
+                                    .onFailure { result.error("art_failed", it.message, null) }
+                            }
+                        }
                     }
 
                     else -> result.notImplemented()
@@ -209,69 +211,113 @@ class MainActivity : AudioServiceActivity() {
     }
 
     /**
-     * Resuelve el álbum de una pista concreta de MediaStore y devuelve su carátula.
-     * Se usa desde el editor cuando la canción proviene de la biblioteca del sistema.
+     * Carátula de una pista como JPG, o null si no tiene.
+     *
+     * Primero la imagen que trae el propio archivo y, si no, la que traiga otra
+     * canción de su mismo álbum. No se le pide a Android la miniatura del álbum:
+     * cuando no hay imagen devuelve cualquier foto suelta de la carpeta
+     * (folder.jpg...) y canciones sin relación acababan con la misma carátula.
      */
-    private fun albumArtForTrack(trackId: Long): String? {
-        if (trackId <= 0) return null
-        val albumId = runCatching {
-            contentResolver.query(
-                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                arrayOf(MediaStore.Audio.Media.ALBUM_ID),
-                "${MediaStore.Audio.Media._ID} = ?",
-                arrayOf(trackId.toString()),
-                null,
-            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else -1L }
-        }.getOrNull() ?: -1L
-        return albumArt(albumId)
-    }
-
-    /**
-     * Extrae la carátula del álbum como JPG en la caché de la app y devuelve su ruta.
-     * Devuelve null si ese álbum no tiene imagen.
-     */
-    private fun albumArt(albumId: Long): String? {
-        if (albumId <= 0) return null
-        val directory = File(cacheDir, "albumart").apply { mkdirs() }
-        val target = File(directory, "$albumId.jpg")
-        if (target.exists() && target.length() > 0) return target.absolutePath
-
-        val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            runCatching {
-                val uri = ContentUris.withAppendedId(
-                    MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
-                    albumId,
-                )
-                contentResolver.loadThumbnail(uri, Size(600, 600), null)
-            }.getOrNull()
-        } else {
-            // Android 7-9: se lee la ruta de la carátula que expone MediaStore.
-            val artPath = runCatching {
-                contentResolver.query(
-                    ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, albumId),
-                    arrayOf(MediaStore.Audio.Albums.ALBUM_ART),
-                    null,
-                    null,
-                    null,
-                )?.use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getString(0) else null
-                }
-            }.getOrNull()
-            if (artPath != null) runCatching { android.graphics.BitmapFactory.decodeFile(artPath) }
-                .getOrNull() else null
-        } ?: return null
-
-        return runCatching {
-            FileOutputStream(target).use { output ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)
+    private fun trackArt(trackId: Long, path: String?): ByteArray? {
+        val own = embeddedCover { retriever ->
+            when {
+                trackId > 0 -> retriever.setDataSource(this, trackUri(trackId))
+                path.isNullOrEmpty() -> throw IllegalArgumentException("sin ruta")
+                path.startsWith("content://") -> retriever.setDataSource(this, Uri.parse(path))
+                else -> retriever.setDataSource(path)
             }
-            bitmap.recycle()
-            target.absolutePath
-        }.getOrNull()
+        }
+        if (own != null) return toJpeg(own)
+        if (trackId <= 0) return null
+        val albumId = realAlbumId(trackId)
+        if (albumId <= 0) return null
+        for (other in albumTracks(albumId, except = trackId)) {
+            val cover = runCatching {
+                embeddedCover { it.setDataSource(this, trackUri(other)) }
+            }.getOrNull()
+            if (cover != null) return toJpeg(cover)
+        }
+        return null
     }
+
+    private fun trackUri(trackId: Long): Uri =
+        ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, trackId)
+
+    /** Imagen incrustada en el archivo que abre [open], o null si no trae. */
+    private fun embeddedCover(open: (MediaMetadataRetriever) -> Unit): Bitmap? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            open(retriever)
+            retriever.embeddedPicture?.let { decodeCover(it) }
+        } finally {
+            retriever.release()
+        }
+    }
+
+    /** Otras canciones del álbum (con unas pocas basta para dar con su imagen). */
+    private fun albumTracks(albumId: Long, except: Long): List<Long> {
+        val ids = mutableListOf<Long>()
+        contentResolver.query(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Audio.Media._ID),
+            "${MediaStore.Audio.Media.ALBUM_ID} = ? AND ${MediaStore.Audio.Media._ID} != ?",
+            arrayOf(albumId.toString(), except.toString()),
+            null,
+        )?.use { cursor ->
+            while (cursor.moveToNext() && ids.size < 8) ids.add(cursor.getLong(0))
+        }
+        return ids
+    }
+
+    /** Id del álbum de la pista, o -1 si el «álbum» es solo su carpeta. */
+    private fun realAlbumId(trackId: Long): Long =
+        contentResolver.query(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            arrayOf(
+                MediaStore.Audio.Media.ALBUM_ID,
+                MediaStore.Audio.Media.ALBUM,
+                MediaStore.Audio.Media.DATA,
+            ),
+            "${MediaStore.Audio.Media._ID} = ?",
+            arrayOf(trackId.toString()),
+            null,
+        )?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use -1L
+            val album = cursor.getString(1)?.trim().orEmpty()
+            val folder = cursor.getString(2)?.let { File(it).parentFile?.name }?.trim().orEmpty()
+            val unknown = album.isEmpty() || album == MediaStore.UNKNOWN_STRING
+            if (unknown || album.equals(folder, ignoreCase = true)) -1L else cursor.getLong(0)
+        } ?: -1L
+
+    /** Decodifica la imagen a un tamaño razonable (máximo 800 px por lado). */
+    private fun decodeCover(bytes: ByteArray): Bitmap? {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        val largest = maxOf(options.outWidth, options.outHeight)
+        if (largest <= 0) return null
+        options.inJustDecodeBounds = false
+        options.inSampleSize = 1
+        while (largest / (options.inSampleSize * 2) >= 800) options.inSampleSize *= 2
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
+        val side = maxOf(bitmap.width, bitmap.height)
+        if (side <= 800) return bitmap
+        return Bitmap.createScaledBitmap(
+            bitmap,
+            maxOf(1, bitmap.width * 800 / side),
+            maxOf(1, bitmap.height * 800 / side),
+            true,
+        )
+    }
+
+    private fun toJpeg(bitmap: Bitmap): ByteArray =
+        ByteArrayOutputStream().use { output ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)
+            output.toByteArray()
+        }
 
     override fun onDestroy() {
         AudioDeviceWatcher.detener(this)
+        coverExecutor.shutdown()
         super.onDestroy()
     }
 }
