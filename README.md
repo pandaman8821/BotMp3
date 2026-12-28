@@ -9,7 +9,7 @@ Sin anuncios, sin cuentas y sin rastreo: tu música nunca sale del teléfono.
 > 🇬🇧 *Offline music player for Android with an optional AI DJ (DeepSeek, Gemini, OpenAI or
 > Claude, using your own key). No ads, no accounts, no tracking. Available in 10 languages.*
 
-**Versión actual: 1.9.133** · Android 7.0+ · arm64 · Licencia **GPL-3.0**
+**Versión actual: 1.9.143** · Android 7.0+ · arm64 · Licencia **GPL-3.0**
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="Reproductor">
@@ -26,6 +26,9 @@ Sin anuncios, sin cuentas y sin rastreo: tu música nunca sale del teléfono.
 
 - **APK:** en [Releases](https://github.com/pandaman8821/BotMp3/releases/latest) (descarga el
   archivo `BotMp3-x.y.z.apk` e instálalo en el móvil).
+- **Obtainium** (se actualiza sola desde GitHub): con [Obtainium](https://github.com/ImranR98/Obtainium)
+  instalado, toca **[Añadir BotMp3 a Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.botmp3.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fpandaman8821%2FBotMp3%22%2C%22author%22%3A%22pandaman8821%22%2C%22name%22%3A%22BotMp3%22%7D)**, o pega en la app
+  `https://github.com/pandaman8821/BotMp3`.
 - **F-Droid:** petición de inclusión en preparación (receta en
   [`metadata/com.botmp3.app.yml`](metadata/com.botmp3.app.yml)).
 
