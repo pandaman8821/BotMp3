@@ -14,6 +14,21 @@ if (localPropertiesFile.exists()) {
 def flutterVersionCode = localProperties.getProperty('flutter.versionCode') ?: '1'
 def flutterVersionName = localProperties.getProperty('flutter.versionName') ?: '1.0.0'
 
+// Procesadores para los que se compila Flutter. El APK declara solo esos: si
+// declarara otros (por las librerias de los plugins), se instalaria en equipos
+// donde falta el motor de Flutter y se cerraria al abrir.
+def abisPorPlataforma = [
+    'android-arm'  : 'armeabi-v7a',
+    'android-arm64': 'arm64-v8a',
+    'android-x64'  : 'x86_64',
+]
+def plataformas = (project.findProperty('target-platform') ?: 'android-arm,android-arm64,android-x64')
+    .toString().split(',').collect { it.trim() }
+def abisDelApk = plataformas.collect { abisPorPlataforma[it] }.findAll { it != null }
+if (abisDelApk.isEmpty()) {
+    throw new GradleException("target-platform no reconocido: ${plataformas}")
+}
+
 android {
     // Lint de release bloqueaba el empaquetado (AndroidLintTask); se desactiva.
     lint {
@@ -43,9 +58,10 @@ android {
         targetSdk = 36
         versionCode = flutterVersionCode.toInteger()
         versionName = flutterVersionName
-        // POCO X7 Pro = arm64; se añaden 32 bits y x86_64 para emulador/otros equipos.
         ndk {
-            abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86_64'
+            // El plugin de Flutter ya puso aqui los tres: hay que vaciarlo antes.
+            abiFilters.clear()
+            abiFilters.addAll(abisDelApk)
         }
     }
 

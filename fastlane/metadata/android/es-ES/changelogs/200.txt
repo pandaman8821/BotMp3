@@ -1,0 +1,2 @@
+- El APK ya solo se instala en los procesadores donde funciona; antes podía instalarse en otros y cerrarse al abrir.
+- Política de privacidad corregida: explica las carátulas automáticas y cómo apagarlas.

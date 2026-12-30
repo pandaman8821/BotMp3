@@ -1,0 +1,2 @@
+- The APK now installs only on processors where it works; before, it could install on others and close on launch.
+- Privacy policy corrected: it now explains automatic covers and how to turn them off.

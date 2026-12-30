@@ -9,7 +9,7 @@ Sin anuncios, sin cuentas y sin rastreo: tu música nunca sale del teléfono.
 > 🇬🇧 *Offline music player for Android with an optional AI DJ (DeepSeek, Gemini, OpenAI or
 > Claude, using your own key). No ads, no accounts, no tracking. Available in 10 languages.*
 
-**Versión actual: 1.9.143** · Android 7.0+ · arm64 · Licencia **GPL-3.0**
+**Versión actual: 1.9.144** · Android 7.0+ · arm64 · Licencia **GPL-3.0**
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="Reproductor">
@@ -83,6 +83,9 @@ simplificado.
 ## 🔐 Privacidad
 
 - La música, las listas, las carátulas y el historial **nunca salen del dispositivo**.
+- Las **carátulas automáticas** vienen activadas: para las canciones sin carátula se envían el
+  título y el artista a iTunes y Deezer. Se apagan en *Ajustes ▸ Biblioteca y respaldo*.
+- Al abrir la letra de una canción, si no está guardada, se envían título, artista y álbum a LRCLIB.
 - La IA es **opcional** y está desactivada hasta que añades una clave. Solo se envía al
   proveedor que elijas el texto que escribes y un catálogo compacto de tu biblioteca (título,
   artista, álbum, año, género y etiquetas).
@@ -90,7 +93,7 @@ simplificado.
   seguridad.
 - Las tendencias usan un servicio público sin clave ni cuenta.
 
-Por estas conexiones opcionales, F-Droid marca la app con la antifunción `NonFreeNet`.
+Por estas conexiones, F-Droid marca la app con la antifunción `NonFreeNet`.
 Más detalles en [`PRIVACY.md`](PRIVACY.md).
 
 ---
